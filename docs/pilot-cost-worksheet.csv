@@ -1,0 +1,22 @@
+Item,Value,Notes
+INPUTS (fill with real numbers),,
+Average selling price per jar (₹),,"e.g. weighted average of Classic/Plus/Gold/Platinum actually sold"
+Product cost per jar (₹),,"Your actual cost (ingredients + jar + label)"
+Packaging + ice pack per order (₹),,
+Delivery cost per West Hyderabad order (₹),,"Rider/courier cost actually paid"
+Delivery fee charged to customer (₹),60,"Current website setting; change if you set a different West Hyderabad fee"
+Cold-pack fee charged (₹),20,"Current website setting"
+Pickup charge (₹),,"Decide in CRM; 0 allowed"
+Pickup handling cost per order (₹),,"Staff time, fridge power, etc."
+Discount per first order (₹),100,"ABWEB100"
+Share of orders using the discount (0–1),,"e.g. 0.6"
+Payment/UPI fee (% of total),,"0 if cash"
+Planned ad spend for 30 days (₹),0,"Owner decision; nothing is bought by this worksheet"
+Expected orders in 30 days,,
+CALCULATIONS (copy into Google Sheets; formulas reference column B),,
+Gross margin per jar (₹),=B3-B4,
+Delivery order contribution (₹),=B3-B4-B5-B6+B7+B8-(B11*B12)-(B3*B13/100),
+Pickup order contribution (₹),=B3-B4-B5+B9-B10-(B11*B12)-(B3*B13/100),"Add cold-pack fee only if charged on pickup"
+Ad cost per expected order (₹),=IF(B15>0,B14/B15,""),
+Delivery order profit after ads (₹),=B18-B20,"Must be > 0 to continue the offer"
+Pickup order profit after ads (₹),=B19-B20,"Must be > 0 to continue the offer"
