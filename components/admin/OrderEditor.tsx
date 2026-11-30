@@ -126,7 +126,7 @@ export function OrderEditor({
               ["COD fee", o.codFee],
               ["Discount" + (o.coupon ? ` (${o.coupon})` : ""), -o.discount],
             ].map(([k, v]) => (
-              <div key={k as string} className="flex justify-between text-cream/80"><dt>{k}</dt><dd className="tabular-nums">{(v as number) < 0 ? "−" + inr(-(v as number)) : inr(v as number)}</dd></div>
+              <div key={k as string} className="flex justify-between text-cream/80"><dt>{k}</dt><dd className="tabular-nums">{(v as number) < 0 ? "−" + inr(-(v as number)) : inr(Math.abs(v as number))}</dd></div>
             ))}
             <div className="flex justify-between pt-1 font-semibold"><dt>Total</dt><dd className="tabular-nums">{inr(o.total)}</dd></div>
           </dl>
