@@ -186,7 +186,7 @@ export function CheckoutForm() {
     try {
       if (payment === "whatsapp") {
         // Record the order (best effort), then open WhatsApp prefilled.
-        let orderId = makeOrderId();
+        let orderId = makeOrderId(delivery.pincode);
         let branchLabel = branchName;
         let priceChanged = "";
         try {

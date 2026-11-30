@@ -120,7 +120,11 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         <Stat label="Order value (all live orders)" value={inr(live.reduce((a, x) => a + x.total, 0))} hint={`${live.length} orders, excl. cancelled`} />
         <Stat label="Collected revenue" value={inr(collected.reduce((a, x) => a + x.total, 0))} hint="Verified online payments + marked Collected" />
         <Link href="/admin/orders?branch=_unassigned"><Stat label="Need branch confirmation" value={String(needsBranch.length)} hint="Open orders with no serving branch" /></Link>
-        <Stat label="Cancelled" value={String(orders.length - live.length)} />
+        <Stat
+          label="All orders (all time)"
+          value={String(o.ok ? o.orders.length : 0)}
+          hint={`${orders.length} in this period · ${orders.length - live.length} cancelled`}
+        />
       </div>
       <p className="mt-2 text-xs text-muted">
         Order value is what customers were charged at checkout. Collected revenue counts only verified online payments and orders a

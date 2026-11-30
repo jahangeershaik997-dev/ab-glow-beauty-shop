@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { site } from "@/config/site";
 import { validateCheckout, type CheckoutInput } from "@/lib/checkout-server";
-import { makeOrderId } from "@/lib/order";
+import { makeOrderId, nextSeq, orderIdFor } from "@/lib/order";
 import { callSheet, sheetConfig } from "@/lib/sheet";
 import { verifySignature } from "@/lib/razorpay";
 import { refreshCrm } from "@/lib/snapshot";
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     paymentStatus = "Paid online";
   }
 
-  const orderId = makeOrderId();
+  let orderId = makeOrderId(v.pincode);
   const now = new Date();
   const t = v.priced.total;
   const utm = body.utm || {};
@@ -81,11 +81,29 @@ export async function POST(req: Request) {
   let recordError = "";
   let finalId = orderId;
   if (sheetConfig().url) {
-    const r = await callSheet<{ orderId: string; duplicate?: boolean }>("appendOrder", { order: record });
-    recorded = r.ok;
-    if (r.ok && r.duplicate) finalId = r.orderId; // retry of an order we already saved
-    if (r.ok) refreshCrm();
-    if (!r.ok) recordError = r.error;
+    // Number the order AB<pincode>-NN. The Sheet refuses a duplicate ID (it checks under
+    // its write lock), so if two orders for the same pincode race, the loser simply
+    // retries with the next number.
+    for (let attempt = 0; attempt < 10; attempt++) {
+      // Small random pause before a retry so racing orders don't collide again.
+      if (attempt) await new Promise((res) => setTimeout(res, 150 + Math.random() * 450));
+      const list = await callSheet<{ orders: { orderId: string }[] }>("listOrders", {}, { timeoutMs: 15000 });
+      if (!list.ok) {
+        recordError = list.error;
+        break;
+      }
+      orderId = orderIdFor(v.pincode, nextSeq(list.orders.map((o) => String(o.orderId)), v.pincode));
+      finalId = orderId;
+      const r = await callSheet<{ orderId: string; duplicate?: boolean }>("appendOrder", { order: { ...record, orderId } });
+      if (r.ok) {
+        recorded = true;
+        if (r.duplicate) finalId = r.orderId; // retry of an order we already saved
+        refreshCrm();
+        break;
+      }
+      recordError = r.error;
+      if (!/Duplicate orderId/i.test(r.error)) break;
+    }
   } else {
     recordError = "Order storage is not connected.";
   }

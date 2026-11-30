@@ -41,7 +41,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
           if (!list.length) return <Empty title="No orders match" />;
           return (
             <>
-              <p className="mb-3 text-xs text-muted">{list.length} orders</p>
+              <p className="mb-3 text-xs text-muted">
+                {list.length} order{list.length === 1 ? "" : "s"} shown · {r.orders.length} in total. Order numbers are AB + delivery pincode + running number for that pincode (e.g. AB500085-01).
+              </p>
               {/* Cards on mobile, table on desktop */}
               <div className="space-y-2 md:hidden">
                 {list.map((o) => (

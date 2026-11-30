@@ -15,13 +15,31 @@ export type Customer = {
   marketingConsent?: boolean;
 };
 
-export function makeOrderId() {
-  const d = new Date();
-  const y = String(d.getFullYear()).slice(2);
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
+/** Order numbers look like AB500085-01: "AB" + delivery pincode + per-pincode sequence. */
+export function orderIdFor(pincode: string, seq: number) {
+  const pin = /^\d{6}$/.test(pincode) ? pincode : "000000";
+  return `AB${pin}-${String(seq).padStart(2, "0")}`;
+}
+
+/** Next sequence for a pincode, from the order IDs already saved (AB<pin>-NN). */
+export function nextSeq(existingIds: string[], pincode: string) {
+  const re = new RegExp(`^AB${pincode}-(\\d+)$`);
+  let max = 0;
+  for (const id of existingIds) {
+    const m = String(id).match(re);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return max + 1;
+}
+
+/**
+ * Fallback only, used when the order could not be saved (e.g. WhatsApp order while the
+ * Sheet is unreachable). The "X" marks a number that is not in the series.
+ */
+export function makeOrderId(pincode = "") {
   const r = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `AB${y}${m}${day}-${r}`;
+  const pin = /^\d{6}$/.test(pincode) ? pincode : "000000";
+  return `AB${pin}-X${r}`;
 }
 
 export function whatsappOrderText(o: {
