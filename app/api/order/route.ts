@@ -66,6 +66,10 @@ export async function POST(req: Request) {
     source: utm.utm_source || utm.referrer || "direct",
     utm: JSON.stringify(utm).slice(0, 500),
     whatsappConsent: v.customer.whatsappConsent ? "Yes" : "No",
+    orderUpdatesConsent: v.customer.whatsappConsent ? "Yes" : "No",
+    marketingConsent: v.customer.marketingConsent ? "Yes" : "No",
+    idempotencyKey: /^[A-Za-z0-9-]{16,64}$/.test(String(body.idempotencyKey || "")) ? String(body.idempotencyKey) : "",
+    createdBy: "website",
     status: "New",
     // Basis: order total (items + delivery + cold pack + COD fee − discount).
     myShare: Math.round(t * site.revenueSplit.myShare),
@@ -74,9 +78,11 @@ export async function POST(req: Request) {
 
   let recorded = false;
   let recordError = "";
+  let finalId = orderId;
   if (sheetConfig().url) {
-    const r = await callSheet("appendOrder", { order: record });
+    const r = await callSheet<{ orderId: string; duplicate?: boolean }>("appendOrder", { order: record });
     recorded = r.ok;
+    if (r.ok && r.duplicate) finalId = r.orderId; // retry of an order we already saved
     if (!r.ok) recordError = r.error;
   } else {
     recordError = "Order storage is not connected.";
@@ -100,7 +106,7 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     recorded,
-    orderId,
+    orderId: finalId,
     branch: branch ? branch.name : null,
     branchPhone: branch ? branch.phones[0] : null,
     assignment: a.status === "ok" ? { label: a.label, reason: a.reason, distanceKm: a.distanceKm } : { status: a.status },

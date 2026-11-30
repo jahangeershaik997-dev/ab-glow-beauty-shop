@@ -9,7 +9,10 @@ export type Customer = {
   pincode: string;
   landmark: string;
   area: string;
+  /** Consent to WhatsApp messages about this order. */
   whatsappConsent: boolean;
+  /** Separate, optional consent to offers/marketing. */
+  marketingConsent?: boolean;
 };
 
 export function makeOrderId() {

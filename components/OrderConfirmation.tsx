@@ -23,7 +23,7 @@ export function OrderConfirmation({ id }: { id: string }) {
       <h1 className="h2 mt-3">Your order is placed.</h1>
       <p className="mt-4 text-cream/75">Order ID</p>
       <p className="mt-1 font-mono text-xl tracking-wider text-gold">{id}</p>
-      <p className="mt-6 text-cream/80">We&apos;ll send updates on WhatsApp.</p>
+      <p className="mt-6 text-cream/80">We&apos;ll contact you on your phone about delivery.</p>
       {o && (
         <div className="mt-8 rounded-xl border border-white/10 bg-ink2 p-5 text-left text-sm">
           <ul className="space-y-1.5">

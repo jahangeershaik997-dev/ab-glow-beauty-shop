@@ -20,6 +20,8 @@ export type CheckoutInput = {
   utm?: Record<string, string>;
   /** Total the customer was shown. If prices changed since, the order is refused. */
   expectedTotal?: number;
+  /** Random key per checkout attempt; a retry with the same key returns the original order. */
+  idempotencyKey?: string;
 };
 
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
@@ -88,6 +90,7 @@ export async function validateCheckout(input: CheckoutInput) {
       landmark: clip(c.landmark, 120),
       area: clip(c.area, 80),
       whatsappConsent: !!c.whatsappConsent,
+      marketingConsent: !!c.marketingConsent,
     },
   };
 }

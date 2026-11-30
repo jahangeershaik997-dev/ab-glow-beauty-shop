@@ -42,7 +42,9 @@ export function CheckoutForm() {
   const [storageOn, setStorageOn] = useState(true);
   const [payment, setPayment] = useState<PaymentType>("online");
   const [f, setF] = useState({ name: "", phone: "", address: "", landmark: "", area: "" });
-  const [consent, setConsent] = useState(true);
+  // Both unticked by default: consent must be an affirmative choice (DPDP Act).
+  const [consent, setConsent] = useState(false);
+  const [marketing, setMarketing] = useState(false);
   const [delivery, setDelivery] = useState<DeliveryState>({ pincode: "", mode: "pincode", result: null, coords: null });
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
@@ -120,11 +122,33 @@ export function CheckoutForm() {
     return true;
   }
 
+  /**
+   * One key per checkout attempt, reused if the same order is submitted again
+   * (double tap, network retry), so the server never saves it twice.
+   */
+  function attemptKey(cart: typeof lines, pin: string, pay: string, phone: string) {
+    const sig = JSON.stringify([cart, pin, pay, phone]);
+    try {
+      const saved = JSON.parse(sessionStorage.getItem("ab_attempt") || "null");
+      if (saved && saved.sig === sig) return saved.key as string;
+      const key = crypto.randomUUID();
+      sessionStorage.setItem("ab_attempt", JSON.stringify({ sig, key }));
+      return key;
+    } catch {
+      return crypto.randomUUID();
+    }
+  }
+
   function finish(data: { orderId: string; total: number; branch: string; branchPhone?: string; payment: string; waLink?: string }) {
     const phone = normalizePhone(f.phone);
     if (coupon) setLS(USED_KEY, Array.from(new Set([...getLS<string[]>(USED_KEY, []), phone])));
     track.purchase(data.orderId, data.total, priced.lines.map((l) => ({ slug: l.slug, name: l.name, price: l.price, qty: l.qty })));
     setLS("ab_last_order", { ...data, items: priced.lines, priced, eta: eta.label, at: Date.now() });
+    try {
+      sessionStorage.removeItem("ab_attempt");
+    } catch {
+      /* ignore */
+    }
     clear();
     router.push(`/order/${encodeURIComponent(data.orderId)}`);
   }
@@ -142,6 +166,7 @@ export function CheckoutForm() {
       area: f.area.trim(),
       pincode: delivery.pincode,
       whatsappConsent: consent,
+      marketingConsent: marketing,
     };
     const base = {
       cart: lines,
@@ -152,6 +177,7 @@ export function CheckoutForm() {
       branchId: assigned?.branch.id,
       utm: getUtm(),
       expectedTotal: priced.total,
+      idempotencyKey: attemptKey(lines, delivery.pincode, payment, customer.phone),
     };
     const branchName = assigned ? assigned.branch.name : "To confirm";
     setBusy(true);
@@ -301,8 +327,15 @@ export function CheckoutForm() {
 
         <label className="mt-8 flex items-start gap-3 text-sm text-cream/80">
           <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-gold" />
-          Send me order updates on WhatsApp. I can opt out anytime. See our <Link href="/privacy" className="underline">Privacy Policy</Link>.
+          Send me updates about this order on WhatsApp.
         </label>
+        <label className="mt-3 flex items-start gap-3 text-sm text-cream/80">
+          <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-1 h-4 w-4 accent-gold" />
+          Also send me offers and new launches on WhatsApp (optional).
+        </label>
+        <p className="mt-2 text-xs text-muted">
+          You can opt out anytime by replying STOP. See our <Link href="/privacy" className="underline">Privacy Policy</Link>.
+        </p>
       </div>
 
       <aside className="h-fit rounded-xl border border-white/10 bg-ink2 p-6 md:sticky md:top-24">
