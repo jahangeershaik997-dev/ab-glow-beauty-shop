@@ -9,14 +9,22 @@ export type Branch = {
   phones: string[];
   address: string;
   city: "Hyderabad" | "Nizamabad";
-  /** TODO: add coordinates */
+  /** Latitude/longitude of the store entrance. null until a verified pin is supplied. */
   lat: number | null;
   lng: number | null;
-  /** TODO: add Google Maps share link */
+  /**
+   * true only after the owner has confirmed lat/lng against the real store pin.
+   * Unverified coordinates are never used to pick a branch.
+   */
+  coordsVerified: boolean;
+  /** Google Maps share link for the store. */
   mapsUrl: string;
+  /** Hidden branches are not shown or assigned. */
+  active: boolean;
 };
 
-export const branches: Branch[] = [
+/** Code defaults. The live list comes from the Sheet when connected (see lib/store.ts). */
+export const defaultBranches: Branch[] = [
   {
     id: "barkas",
     name: "Barkas",
@@ -26,7 +34,9 @@ export const branches: Branch[] = [
     city: "Hyderabad",
     lat: null, // TODO
     lng: null, // TODO
+    coordsVerified: false,
     mapsUrl: "", // TODO
+    active: true,
   },
   {
     id: "moinbagh",
@@ -36,7 +46,9 @@ export const branches: Branch[] = [
     city: "Hyderabad",
     lat: null,
     lng: null,
+    coordsVerified: false,
     mapsUrl: "",
+    active: true,
   },
   {
     id: "tappachabutra",
@@ -46,7 +58,9 @@ export const branches: Branch[] = [
     city: "Hyderabad",
     lat: null,
     lng: null,
+    coordsVerified: false,
     mapsUrl: "",
+    active: true,
   },
   {
     id: "santoshnagar",
@@ -56,7 +70,9 @@ export const branches: Branch[] = [
     city: "Hyderabad",
     lat: null,
     lng: null,
+    coordsVerified: false,
     mapsUrl: "",
+    active: true,
   },
   {
     id: "attapur",
@@ -66,7 +82,9 @@ export const branches: Branch[] = [
     city: "Hyderabad",
     lat: null,
     lng: null,
+    coordsVerified: false,
     mapsUrl: "",
+    active: true,
   },
   {
     id: "mumtazbagh",
@@ -76,7 +94,9 @@ export const branches: Branch[] = [
     city: "Hyderabad",
     lat: null,
     lng: null,
+    coordsVerified: false,
     mapsUrl: "",
+    active: true,
   },
   {
     id: "nizamabad",
@@ -86,16 +106,29 @@ export const branches: Branch[] = [
     city: "Nizamabad",
     lat: null,
     lng: null,
+    coordsVerified: false,
     mapsUrl: "",
+    active: true,
   },
 ];
 
-export function getBranch(id: string) {
-  return branches.find((b) => b.id === id);
-}
-
 export function mapsLink(b: Branch) {
   if (b.mapsUrl) return b.mapsUrl;
-  if (b.lat !== null && b.lng !== null) return `https://www.google.com/maps?q=${b.lat},${b.lng}`;
+  if (hasVerifiedLocation(b)) return `https://www.google.com/maps?q=${b.lat},${b.lng}`;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("AB Glow " + b.address)}`;
+}
+
+/** A branch can be used for distance calculations only with verified coordinates. */
+export function hasVerifiedLocation(b: Branch) {
+  return b.coordsVerified && typeof b.lat === "number" && typeof b.lng === "number";
+}
+
+export function branchIssues(b: Branch): string[] {
+  const out: string[] = [];
+  if (/TBA/i.test(b.address)) out.push("Address not confirmed");
+  if (b.lat === null || b.lng === null) out.push("No coordinates");
+  else if (!b.coordsVerified) out.push("Coordinates not verified");
+  if (!b.mapsUrl) out.push("No Google Maps link");
+  if (!b.phones.length) out.push("No phone number");
+  return out;
 }

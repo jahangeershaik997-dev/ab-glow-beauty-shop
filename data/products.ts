@@ -33,7 +33,8 @@ export const categories: { id: Category; label: string }[] = [
   { id: "combo-kits", label: "Combo Kits" },
 ];
 
-export const products: Product[] = [
+/** Code defaults. The live catalogue comes from the Sheet when connected (see lib/store.ts). */
+export const defaultProducts: Product[] = [
   {
     slug: "glow-classic",
     name: "Glow Classic",
@@ -132,10 +133,12 @@ export const products: Product[] = [
 ];
 
 /** Products visible on the site (hidden or price TBA are excluded). */
-export const visibleProducts = products.filter((p) => !p.hidden && p.price !== null);
+export function visible(products: Product[]) {
+  return products.filter((p) => !p.hidden && p.price !== null);
+}
 
-export function getProduct(slug: string) {
-  return visibleProducts.find((p) => p.slug === slug);
+export function findProduct(products: Product[], slug: string) {
+  return visible(products).find((p) => p.slug === slug);
 }
 
 export function canOrder(p: Product) {
