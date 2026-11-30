@@ -4,6 +4,7 @@ export function PageTitle({ title, sub, children }: { title: string; sub?: strin
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
+        <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">AB Glow CRM</p>
         <h1 className="font-serif text-3xl text-cream md:text-4xl">{title}</h1>
         {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
       </div>
@@ -13,12 +14,12 @@ export function PageTitle({ title, sub, children }: { title: string; sub?: strin
 }
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-white/10 bg-ink2 p-4 md:p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-white/10 bg-ink2 p-4 shadow-[0_1px_0_rgba(201,162,75,0.15)_inset] md:p-5 ${className}`}>{children}</div>;
 }
 
 export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <Card>
+    <Card className="border-l-2 border-l-gold/70">
       <p className="text-xs uppercase tracking-wider text-muted">{label}</p>
       <p className="mt-2 text-2xl font-semibold tabular-nums text-cream">{value}</p>
       {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}

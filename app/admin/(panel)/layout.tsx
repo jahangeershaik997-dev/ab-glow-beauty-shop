@@ -14,7 +14,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
     <AdminProvider value={{ csrf: session.csrf, role: session.role, name: session.name, uid: session.uid }}>
       <div className="min-h-screen bg-ink text-cream">
         <AdminNav />
-        <main className="mx-auto max-w-6xl px-4 py-6 pb-24">{children}</main>
+        <main className="px-4 py-6 pb-24 md:ml-60 md:px-8"><div className="mx-auto max-w-6xl">{children}</div></main>
       </div>
     </AdminProvider>
   );

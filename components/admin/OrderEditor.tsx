@@ -1,4 +1,5 @@
 "use client";
+import { ProcessFlow } from "./ProcessFlow";
 
 import { useState } from "react";
 import type { OrderRecord } from "@/lib/admin-data";
@@ -86,6 +87,8 @@ export function OrderEditor({
   const time = (t: string) => (t ? new Date(t).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "");
 
   return (
+    <>
+    <div className="mb-4"><ProcessFlow steps={steps} current={o.status} /></div>
     <div className="grid gap-4 md:grid-cols-[1fr_340px]">
       <div className="space-y-4">
         {msg && (
@@ -284,5 +287,6 @@ export function OrderEditor({
         </Card>
       </div>
     </div>
+    </>
   );
 }
