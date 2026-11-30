@@ -7,7 +7,7 @@ import { site } from "@/config/site";
 import { deliveryEta } from "@/lib/delivery";
 import { inr, isValidIndianPhone, normalizePhone } from "@/lib/format";
 import { priceCart, type Fulfilment, type PaymentType } from "@/lib/pricing";
-import { PICKUP_WAIT_NOTE, isPickupPublic, pickupDirections } from "@/data/pickup-points";
+import { PICKUP_WAIT_NOTE, pickupDirections } from "@/data/pickup-points";
 import { whatsappOrderText, waLink, makeOrderId, type Customer } from "@/lib/order";
 import { getInterestedArea, getLatestUtm, getLS, getUtm, setLS } from "@/lib/storage";
 import { track } from "@/lib/analytics";
@@ -48,7 +48,8 @@ export function CheckoutForm() {
   const [marketing, setMarketing] = useState(false);
   const [delivery, setDelivery] = useState<DeliveryState>({ pincode: "", mode: "pincode", result: null, coords: null });
   // Pickup is offered only when at least one pickup point is approved and active.
-  const publicPickups = store.pickupPoints.filter(isPickupPublic);
+  // Already filtered to operational points (and sanitised) on the server; the API re-checks.
+  const publicPickups = store.pickupPoints.filter((p) => p.status === "ready");
   const [fulfilment, setFulfilment] = useState<Fulfilment>("delivery");
   const [pickupId, setPickupId] = useState(publicPickups[0]?.id || "");
   const isPickup = fulfilment === "pickup" && publicPickups.length > 0;

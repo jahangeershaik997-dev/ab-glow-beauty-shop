@@ -18,7 +18,7 @@ export function LeadPopup({ enabled = true }: { enabled?: boolean }) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [err, setErr] = useState("");
 
-  const blocked = ["/checkout", "/cart"].includes(path) || path.startsWith("/order");
+  const blocked = ["/checkout", "/cart"].includes(path) || path.startsWith("/order") || path.startsWith("/pickup");
 
   useEffect(() => {
     if (!enabled || !site.leadPopup.enabled || blocked || getLS(KEY, false)) return;
