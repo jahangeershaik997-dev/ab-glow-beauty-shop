@@ -73,7 +73,7 @@ export function ProductsEditor({ initial, rev: initialRev, seeded }: { initial: 
                 <label>
                   <span className={labelCls}>Availability</span>
                   <select className={inputCls} value={p.status} onChange={(e) => set(i, { status: e.target.value as Row["status"] })}>
-                    <option value="available">Available to order</option><option value="coming-soon">Coming soon (cannot be ordered)</option>
+                    <option value="available">Available to order</option><option value="coming-soon">Coming soon (cannot be ordered)</option><option value="on-request">Price on request (WhatsApp only)</option>
                   </select>
                 </label>
                 <label><span className={labelCls}>Badge (optional)</span><input className={inputCls} value={p.badge} maxLength={24} onChange={(e) => set(i, { badge: e.target.value })} /></label>
@@ -83,7 +83,7 @@ export function ProductsEditor({ initial, rev: initialRev, seeded }: { initial: 
                 <label className="sm:col-span-2"><span className={labelCls}>Highlights (one per line, max 6)</span><textarea className={inputCls} rows={3} value={p.highlights} onChange={(e) => set(i, { highlights: e.target.value })} /></label>
                 <label className="sm:col-span-2">
                   <span className={labelCls}>Image: /products/file.jpg (uploaded to the repo) or a direct https:// image link</span>
-                  <input className={inputCls} value={p.image} maxLength={500} onChange={(e) => set(i, { image: e.target.value.trim() })} placeholder="https://…/glow-gold.jpg" />
+                  <input className={inputCls} value={p.image} maxLength={500} onChange={(e) => set(i, { image: e.target.value.trim() })} placeholder="/products/ab-special-cream.jpg or https://…" />
                   <span className="mt-1 block text-xs text-muted">Links are checked on save: they must load and return an image.</span>
                 </label>
                 {p.image && /^https:\/\/|^\/products\//.test(p.image) && (

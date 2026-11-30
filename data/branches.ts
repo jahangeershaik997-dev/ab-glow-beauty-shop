@@ -30,7 +30,7 @@ export const defaultBranches: Branch[] = [
     name: "Barkas",
     isHeadOffice: true,
     phones: ["6305927791", "9703029504"],
-    address: "Beside Bakoban Hospital, opp. Get-Fit Gym, 1st floor above Bin-Aifan Medical, Barkas, Hyderabad",
+    address: "1st Floor, Bin Aifaan Medical Hall, Opp. Get Fit Gym, #18-11-2/1/B, Barkas, Chandrayangutta, Hyderabad, Telangana – 500005",
     city: "Hyderabad",
     lat: null, // TODO
     lng: null, // TODO

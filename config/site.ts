@@ -9,7 +9,7 @@ export const site = {
   description:
     "AB Glow and Beauty Cream™ — a trademarked Hyderabad skincare brand. Premium creams, 7 stores and same-day delivery across Hyderabad and Nizamabad.",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://abglow.shop",
-  instagram: "https://www.instagram.com/",
+  instagram: "https://www.instagram.com/ab_glow_and_beauty",
 
   /** WhatsApp number for orders, country code + number, no "+" or spaces. */
   whatsappNumber: "916305927791",

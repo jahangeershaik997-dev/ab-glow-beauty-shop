@@ -35,7 +35,7 @@ export const areaPages: AreaPage[] = [
       {
         heading: "Choosing your cream",
         body:
-          "Glow Classic is a light daily cream and a good place to start. Glow Plus is richer and suits a night routine. Glow Gold is our signature. If you're unsure, message us and we'll help you choose. We never promise skin-colour changes or medical results. Do a patch test before first use.",
+          "For dry skin, try AB Special or Saffron Cream; for oily skin, Golden Edition or AB Avocado; for combination skin, AB King or AB Queen. Every cream comes with a free Ayurvedic soap. If you're unsure, message us and we'll help you choose. We never promise skin-colour changes or medical results. Do a patch test before first use.",
       },
       {
         heading: "Is the pickup point open now?",

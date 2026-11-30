@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { canOrder, type Product } from "@/data/products";
+import { canOrder, type Product, priceLabel } from "@/data/products";
 import { inr } from "@/lib/format";
 import { ProductImage } from "./ProductImage";
 import { useCart } from "./CartProvider";
@@ -26,13 +26,17 @@ export function ProductCard({ p, light = false }: { p: Product; light?: boolean 
         <p className={`mt-1 text-xs ${light ? "text-ink/60" : "text-muted"}`}>{p.size}</p>
         <p className={`mt-2 line-clamp-2 text-sm ${light ? "text-ink/70" : "text-cream/70"}`}>{p.short}</p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-          <span className={`text-lg font-semibold ${light ? "text-ink" : "text-gold"}`}>{p.price !== null ? inr(p.price) : "TBA"}</span>
+          <span className={`text-lg font-semibold ${light ? "text-ink" : "text-gold"}`}>{priceLabel(p)}</span>
           {orderable ? (
             <button onClick={() => add(p.slug)} className="btn-gold-sm" aria-label={`Add ${p.name} to cart`}>
               Add
             </button>
           ) : (
-            <span className="text-xs uppercase tracking-wider text-muted">Coming soon</span>
+            p.status === "on-request" ? (
+              <Link href={`/product/${p.slug}`} className="btn-gold-sm">Ask</Link>
+            ) : (
+              <span className="text-xs uppercase tracking-wider text-muted">Coming soon</span>
+            )
           )}
         </div>
       </div>

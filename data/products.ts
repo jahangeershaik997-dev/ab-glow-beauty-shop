@@ -21,7 +21,7 @@ export type Product = {
   description: string;
   highlights: string[];
   image: string;
-  status: "available" | "coming-soon";
+  status: "available" | "coming-soon" | "on-request";
   badge?: string;
   hidden?: boolean;
 };
@@ -36,105 +36,90 @@ export const categories: { id: Category; label: string }[] = [
 /** Code defaults. The live catalogue comes from the Sheet when connected (see lib/store.ts). */
 export const defaultProducts: Product[] = [
   {
-    slug: "glow-classic",
-    name: "Glow Classic",
+    slug: "ab-special",
+    name: "AB Special Cream",
     category: "creams",
-    price: 500,
+    price: 499,
     size: "50 g",
-    short: "Our everyday cream for a soft, healthy-looking glow.",
+    short: "Everyday cream for a brighter, more even-looking glow. Free Ayurvedic soap included.",
     description:
-      "Glow Classic is where most of our customers begin. A light, non-greasy cream made for daily use that helps skin look smooth, nourished and naturally radiant.",
-    highlights: ["Light daily texture", "Non-greasy finish", "Made for Hyderabad weather"],
-    image: "",
+      "AB Special is our everyday glow essential: a nourishing night cream that helps skin look brighter and more even. Suited to dry skin. Comes with a free Ayurvedic soap.",
+    highlights: ["Helps skin look brighter and more even", "Suits dry skin", "Free Ayurvedic soap included"],
+    image: "/products/ab-special-cream.jpg",
     status: "available",
   },
   {
-    slug: "glow-plus",
-    name: "Glow Plus",
+    slug: "ab-avocado",
+    name: "AB Avocado Cream",
     category: "creams",
-    price: 1000,
+    price: 699,
     size: "50 g",
-    short: "A richer formula for skin that wants extra care.",
+    short: "Avocado-enriched care for fresher, clearer-looking skin. Free Ayurvedic soap included.",
     description:
-      "Glow Plus steps up the nourishment with a richer feel. Ideal for evening use, it helps skin feel soft and look even and refreshed by morning.",
-    highlights: ["Richer texture", "Ideal night routine", "Soft, even-looking skin"],
-    image: "",
-    status: "available",
-    badge: "Popular",
-  },
-  {
-    slug: "glow-gold",
-    name: "Glow Gold",
-    category: "creams",
-    price: 1500,
-    size: "50 g",
-    short: "Our signature cream, loved by regular customers.",
-    description:
-      "Glow Gold is the AB Glow signature. A luxurious cream that melts into skin, leaving it looking luminous, supple and cared for.",
-    highlights: ["Signature formula", "Luxurious melt-in feel", "Luminous finish"],
-    image: "",
-    status: "available",
-    badge: "Signature",
-  },
-  {
-    slug: "glow-platinum",
-    name: "Glow Platinum",
-    category: "creams",
-    price: 2000,
-    size: "50 g",
-    short: "Premium care for a refined, polished glow.",
-    description:
-      "Glow Platinum is our premium blend for those who want the most from their routine. Deeply nourishing, beautifully textured and made for a refined, polished look.",
-    highlights: ["Premium blend", "Deep nourishment", "Refined, polished look"],
-    image: "",
+      "AB Avocado brings rich avocado nourishment to your night routine and helps dull-looking skin look fresher and clearer. Suited to oily skin. Comes with a free Ayurvedic soap.",
+    highlights: ["Avocado nourishment", "Suits oily skin", "Free Ayurvedic soap included"],
+    image: "/products/ab-avocado-cream.jpg",
     status: "available",
   },
   {
-    slug: "glow-royale",
-    name: "Glow Royale",
+    slug: "golden-edition",
+    name: "Golden Edition Cream",
     category: "creams",
-    price: 3000,
+    price: 999,
     size: "50 g",
-    short: "New launch, coming soon.",
+    short: "Our best seller for a radiant, even-looking complexion. Free Ayurvedic soap included.",
     description:
-      "Glow Royale is the newest member of the AB Glow family. Our most indulgent cream yet. Launching soon at all our stores and online.",
-    highlights: ["Our most indulgent cream", "Launching soon"],
-    image: "",
-    status: "coming-soon",
-    badge: "New launch",
+      "Golden Edition is our best seller. A rich night cream that helps skin look more radiant and even-toned. Suited to oily skin. Comes with a free Ayurvedic soap.",
+    highlights: ["Our best seller", "Helps skin look radiant and even-toned", "Free Ayurvedic soap included"],
+    image: "/products/ab-golden-edition-cream.jpg",
+    status: "available",
+    badge: "Best seller",
   },
-  // ---- Placeholders: fill price + set hidden: false to show ----
   {
-    slug: "glow-soap",
-    name: "Glow Beauty Soap",
-    category: "soaps",
+    slug: "saffron",
+    name: "Saffron Cream",
+    category: "creams",
+    price: 1499,
+    size: "50 g",
+    short: "Premium saffron care for a luminous, even-looking glow. Free Ayurvedic soap included.",
+    description:
+      "Saffron Cream is part of our premium collection. Saffron-enriched care that helps skin look luminous and even. Suits all skin types, including dry skin. Comes with a free Ayurvedic soap.",
+    highlights: ["Premium collection", "Saffron-enriched", "Suits all skin types", "Free Ayurvedic soap included"],
+    image: "/products/ab-saffron-cream.jpg",
+    status: "available",
+    badge: "Premium",
+  },
+  {
+    slug: "ab-king",
+    name: "AB King (Men)",
+    category: "creams",
     price: null,
-    size: "100 g",
-    short: "Gentle daily cleansing bar.",
-    description: "A gentle cleansing bar to pair with your AB Glow cream.",
-    highlights: ["Gentle cleanse"],
-    image: "",
-    status: "available",
-    hidden: true,
+    size: "50 g",
+    short: "Daily care for men, for a fresh-looking appearance.",
+    description: "AB King is our premium daily cream for men. Suited to combination skin. Message us on WhatsApp for the price and availability.",
+    highlights: ["Made for men", "Suits combination skin", "Fresh-looking daily care"],
+    image: "/products/ab-king-cream.jpg",
+    status: "on-request",
+    badge: "Premium",
   },
   {
-    slug: "glow-face-wash",
-    name: "Glow Face Wash",
-    category: "face-washes",
+    slug: "ab-queen",
+    name: "AB Queen (Women)",
+    category: "creams",
     price: null,
-    size: "100 ml",
-    short: "Fresh, gentle face wash.",
-    description: "A fresh, gentle face wash to start your Cleanse, Apply, Glow ritual.",
-    highlights: ["Gentle, fresh cleanse"],
-    image: "",
-    status: "available",
-    hidden: true,
+    size: "50 g",
+    short: "Premium daily care for women, for a radiant look.",
+    description: "AB Queen is our premium daily cream for women. Suited to combination skin. Message us on WhatsApp for the price and availability.",
+    highlights: ["Made for women", "Suits combination skin", "Radiant-looking daily care"],
+    image: "/products/ab-queen-cream.jpg",
+    status: "on-request",
+    badge: "Premium",
   },
 ];
 
 /** Products visible on the site (hidden or price TBA are excluded). */
 export function visible(products: Product[]) {
-  return products.filter((p) => !p.hidden && p.price !== null);
+  return products.filter((p) => !p.hidden && (p.price !== null || p.status === "on-request"));
 }
 
 export function findProduct(products: Product[], slug: string) {
@@ -143,4 +128,10 @@ export function findProduct(products: Product[], slug: string) {
 
 export function canOrder(p: Product) {
   return p.status === "available" && p.price !== null && !p.hidden;
+}
+
+/** Price text for display. */
+export function priceLabel(p: Product) {
+  if (p.status === "on-request") return "Ask for price";
+  return p.price !== null ? `₹${p.price.toLocaleString("en-IN")}` : "TBA";
 }

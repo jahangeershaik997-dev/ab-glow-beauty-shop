@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { findProduct, visible, categories } from "@/data/products";
+import { findProduct, visible, categories, priceLabel } from "@/data/products";
 import { getStore } from "@/lib/store";
 import { site } from "@/config/site";
 import { inr } from "@/lib/format";
@@ -61,7 +61,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </nav>
           <h1 className="mt-3 font-serif text-5xl leading-none">{p.name}</h1>
           <p className="mt-2 text-sm text-muted">{p.size}{p.badge ? ` · ${p.badge}` : ""}</p>
-          <p className="mt-5 text-3xl font-semibold text-gold">{p.price !== null ? inr(p.price) : "TBA"}</p>
+          <p className="mt-5 text-3xl font-semibold text-gold">{priceLabel(p)}</p>
           <p className="mt-6 leading-relaxed text-cream/80">{p.description}</p>
           <ul className="mt-5 space-y-2 text-sm text-cream/80">
             {p.highlights.map((h) => (
@@ -73,8 +73,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <DeliveryCheck />
           </div>
           <div className="mt-6 rounded-xl border border-white/10 p-5 text-sm text-cream/75">
-            <p className="font-medium text-cream">Storage and use</p>
-            <p className="mt-2">Keep refrigerated. Creams are fresh products and must not be kept warm for more than 7–8 hours, so we deliver the same day with an ice pack. For external use only. Do a patch test before first use.</p>
+            <p className="font-medium text-cream">How to use</p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Wash your face with the Ayurvedic soap provided.</li>
+              <li>Pat dry with a soft cotton cloth and apply a small amount of cream.</li>
+              <li>Leave overnight. Wait 10 minutes after applying before sleeping.</li>
+              <li>Wash your face when you wake up.</li>
+              <li>Always store the cream in the refrigerator.</li>
+            </ol>
+            <p className="mt-2">For external use only. Do a patch test before first use.</p>
           </div>
         </div>
       </section>

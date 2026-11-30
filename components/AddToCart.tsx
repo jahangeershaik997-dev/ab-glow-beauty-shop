@@ -15,6 +15,23 @@ export function AddToCart({ p }: { p: Product }) {
     if (p.price !== null) track.viewItem({ slug: p.slug, name: p.name, price: p.price });
   }, [p]);
 
+  if (p.status === "on-request")
+    return (
+      <div className="mt-8 rounded-xl border border-gold/30 p-5">
+        <p className="font-serif text-2xl text-gold">Price on request</p>
+        <p className="mt-1 text-sm text-cream/70">Message us on WhatsApp for the price and availability.</p>
+        <a
+          className="btn-gold mt-4 w-full"
+          data-wa="product"
+          target="_blank"
+          rel="noopener"
+          href={`https://wa.me/916305927791?text=${encodeURIComponent(`Hi, I'd like the price of ${p.name}.`)}`}
+        >
+          Ask on WhatsApp
+        </a>
+      </div>
+    );
+
   if (!canOrder(p))
     return (
       <div className="mt-8 rounded-xl border border-gold/30 p-5">

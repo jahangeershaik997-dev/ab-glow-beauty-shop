@@ -313,7 +313,7 @@ export async function validateProduct(raw: Record<string, unknown>): Promise<V<P
       description,
       highlights,
       image: img.value,
-      status: raw.status === "coming-soon" ? "coming-soon" : "available",
+      status: raw.status === "coming-soon" || raw.status === "on-request" ? raw.status : "available",
       badge: badge || undefined,
       hidden,
     },

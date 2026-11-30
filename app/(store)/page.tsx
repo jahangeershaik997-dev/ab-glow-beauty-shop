@@ -7,16 +7,27 @@ import { ProductPicker } from "@/components/ProductPicker";
 import { StoreCard } from "@/components/StoreCard";
 import { BoltIcon, ShieldIcon, StoreIcon } from "@/components/Icons";
 
-const reviews = [
-  { name: "Customer name", area: "Barkas", text: "Placeholder review. Real customer reviews will appear here once collected." },
-  { name: "Customer name", area: "Attapur", text: "Placeholder review. Share how the cream feels and how fast delivery was." },
-  { name: "Customer name", area: "Santoshnagar", text: "Placeholder review. Replace with a genuine review from a verified buyer." },
+const steps = [
+  { n: "01", t: "Cleanse", d: "Wash your face thoroughly with the Ayurvedic soap provided." },
+  { n: "02", t: "Apply", d: "Pat dry with a soft cotton cloth and apply a small amount of cream." },
+  { n: "03", t: "Rest", d: "Leave it on overnight. Wait 10 minutes after applying before you sleep." },
+  { n: "04", t: "Refresh", d: "Wash your face when you wake up in the morning." },
+  { n: "05", t: "Store cold", d: "Always keep your cream in the refrigerator." },
 ];
 
-const steps = [
-  { n: "01", t: "Cleanse", d: "Wash your face with a gentle cleanser and pat dry with a soft towel." },
-  { n: "02", t: "Apply", d: "Take a pea-sized amount and massage gently in upward strokes until absorbed." },
-  { n: "03", t: "Glow", d: "Use every night. Keep your cream refrigerated and enjoy a fresh, healthy-looking glow." },
+const skinGuide = [
+  { t: "Dry skin", d: "AB Special and Saffron Cream" },
+  { t: "Oily skin", d: "Golden Edition and AB Avocado" },
+  { t: "Combination skin", d: "AB King (men) and AB Queen (women)" },
+  { t: "All skin types", d: "Saffron Cream" },
+];
+
+const ingredients = [
+  { t: "Saffron", d: "Premium brightening care" },
+  { t: "Avocado", d: "Rich nourishment" },
+  { t: "Vitamin E", d: "Supports the skin barrier" },
+  { t: "Aloe vera", d: "Soothing hydration" },
+  { t: "Herbal extracts", d: "Carefully chosen botanicals" },
 ];
 
 export default async function Home() {
@@ -97,10 +108,10 @@ export default async function Home() {
       <section id="ritual" className="section scroll-mt-16">
         <div className="container-x">
           <Reveal>
-            <p className="eyebrow">The ritual</p>
-            <h2 className="h2 mt-3">Cleanse. Apply. Glow.</h2>
+            <p className="eyebrow">How to use</p>
+            <h2 className="h2 mt-3">Five simple steps, every night.</h2>
           </Reveal>
-          <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 md:grid-cols-3">
+          <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 md:grid-cols-5">
             {steps.map((s, i) => (
               <li key={s.n} className="bg-ink p-7">
                 <Reveal delay={i * 120}>
@@ -114,23 +125,81 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* Reviews */}
-      <section id="reviews" className="section scroll-mt-16 border-t border-white/10 bg-ink2">
+      {/* Free soap */}
+      <section className="border-y border-gold/30 bg-gold/10">
+        <div className="container-x flex flex-col items-center gap-2 py-8 text-center md:flex-row md:justify-center md:gap-6">
+          <p className="eyebrow">Included free</p>
+          <p className="font-serif text-2xl text-cream md:text-3xl">Every AB Glow cream comes with a free Ayurvedic soap.</p>
+        </div>
+      </section>
+
+      {/* Skin type guide */}
+      <section id="skin-guide" className="section scroll-mt-16 border-t border-white/10 bg-ink2">
         <div className="container-x">
           <Reveal>
-            <p className="eyebrow">Reviews</p>
-            <h2 className="h2 mt-3">Loved across Hyderabad.</h2>
+            <p className="eyebrow">Skin type guide</p>
+            <h2 className="h2 mt-3">Find the right cream for your skin.</h2>
           </Reveal>
-          <div className="-mx-5 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
-            {reviews.map((r, i) => (
-              <Reveal key={i} delay={i * 100} className="w-[82%] shrink-0 snap-start md:w-auto">
-                <figure className="h-full rounded-xl border border-white/10 bg-ink p-6">
-                  <div className="text-gold" aria-label="5 out of 5">★★★★★</div>
-                  <blockquote className="mt-4 font-serif text-xl leading-snug text-cream">&ldquo;{r.text}&rdquo;</blockquote>
-                  <figcaption className="mt-5 text-sm text-muted">{r.name} · {r.area}</figcaption>
-                </figure>
+          <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {skinGuide.map((g, i) => (
+              <Reveal key={g.t} delay={i * 80}>
+                <div className="h-full rounded-xl border border-white/10 bg-ink p-6">
+                  <p className="font-serif text-2xl text-gold">{g.t}</p>
+                  <p className="mt-2 text-cream/80">{g.d}</p>
+                </div>
               </Reveal>
             ))}
+          </div>
+          <p className="mt-6 text-sm text-muted">Not sure? <a className="text-gold underline" href={`https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent("Hi, which AB Glow cream suits my skin?")}`} target="_blank" rel="noopener" data-wa="skin-guide">Ask us on WhatsApp</a>. Do a patch test before first use.</p>
+        </div>
+      </section>
+
+      {/* Ingredients */}
+      <section className="section">
+        <div className="container-x">
+          <Reveal>
+            <p className="eyebrow">Ingredients</p>
+            <h2 className="h2 mt-3">Care from nature.</h2>
+            <p className="mt-3 max-w-xl text-cream/70">Key ingredients used across our range. Each jar&apos;s label lists its exact ingredients.</p>
+          </Reveal>
+          <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-5">
+            {ingredients.map((g) => (
+              <li key={g.t} className="rounded-xl border border-white/10 p-5">
+                <p className="font-serif text-xl text-cream">{g.t}</p>
+                <p className="mt-1 text-sm text-muted">{g.d}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Founder */}
+      <section id="founder" className="section scroll-mt-16 border-t border-white/10 bg-ink2">
+        <div className="container-x grid items-center gap-10 md:grid-cols-[320px_1fr]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/brand/founder.jpg" alt="Abdullah Baakra, founder of AB Glow and Beauty Cream" className="mx-auto aspect-[4/5] w-full max-w-xs rounded-2xl object-cover" loading="lazy" />
+          <Reveal>
+            <p className="eyebrow">Meet our founder</p>
+            <h2 className="h2 mt-3">Abdullah Baakra</h2>
+            <p className="mt-2 text-gold">Founder &amp; Director, AB Glow and Beauty Cream™</p>
+            <p className="mt-5 max-w-xl leading-relaxed text-cream/80">Our mission is to provide premium skincare products with quality, trust and customer satisfaction.</p>
+            <div className="mt-6 flex flex-wrap gap-3 text-sm">
+              <a className="btn-gold-sm" href="tel:+916305927791">Call 63059 27791</a>
+              <a className="rounded-full border border-white/15 px-4 py-2 text-cream/85 hover:border-gold" href="tel:+919703029504">Call 97030 29504</a>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Wholesale */}
+      <section id="wholesale" className="section scroll-mt-16">
+        <div className="container-x rounded-2xl border border-gold/30 p-8 text-center md:p-12">
+          <p className="eyebrow">Wholesale &amp; dealership</p>
+          <h2 className="h2 mx-auto mt-3 max-w-2xl">Become an AB Glow partner.</h2>
+          <p className="mx-auto mt-3 max-w-xl text-cream/70">Shops, salons and distributors are welcome to enquire about wholesale and dealership.</p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <a className="btn-gold" href={`https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent("Hi, I'm interested in AB Glow wholesale/dealership.")}`} target="_blank" rel="noopener" data-wa="wholesale">Wholesale enquiry</a>
+            <a className="rounded-full border border-white/15 px-6 py-3 text-cream/85 hover:border-gold" href="tel:+916305927791">Call us</a>
           </div>
         </div>
       </section>

@@ -23,6 +23,7 @@ export function Footer() {
           <h3 className="eyebrow">Help</h3>
           <ul className="mt-4 space-y-2.5 text-sm text-cream/80">
             <li><a href={`https://wa.me/${site.whatsappNumber}`} className="hover:text-gold" target="_blank" rel="noopener">WhatsApp us</a></li>
+            <li><a href={site.instagram} className="hover:text-gold" target="_blank" rel="noopener">Instagram @ab_glow_and_beauty</a></li>
             <li><a href={`tel:+91${site.supportPhone}`} className="hover:text-gold">Call +91 {site.supportPhone}</a></li>
             <li><Link href="/privacy" className="hover:text-gold">Privacy Policy</Link></li>
             <li><Link href="/terms" className="hover:text-gold">Terms</Link></li>

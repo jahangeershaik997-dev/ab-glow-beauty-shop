@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { canOrder, type Product } from "@/data/products";
+import { canOrder, type Product, priceLabel } from "@/data/products";
 import { inr } from "@/lib/format";
 import { ProductImage } from "./ProductImage";
 import { useCart } from "./CartProvider";
@@ -37,7 +37,7 @@ export function ProductPicker({ products }: { products: Product[] }) {
         <h3 className="mt-6 font-serif text-4xl text-ink">{p.name}</h3>
         <p className="mt-1 text-sm text-ink/60">{p.size}{p.badge ? ` · ${p.badge}` : ""}</p>
         <p className="mt-4 text-ink/75">{p.description}</p>
-        <p className="mt-5 text-3xl font-semibold text-ink">{p.price !== null ? inr(p.price) : "TBA"}</p>
+        <p className="mt-5 text-3xl font-semibold text-ink">{priceLabel(p)}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           {canOrder(p) ? (
             <button onClick={() => { add(p.slug); setAdded(true); }} className="inline-flex min-h-[48px] items-center rounded-full bg-ink px-7 font-semibold text-gold">

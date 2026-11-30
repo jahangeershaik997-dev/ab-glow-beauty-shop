@@ -36,7 +36,7 @@ function normProduct(r: Record<string, unknown>): Product | null {
     description: str(r.description),
     highlights: list(r.highlights, /\s*\|\s*|\n/),
     image: str(r.image),
-    status: r.status === "coming-soon" ? "coming-soon" : "available",
+    status: r.status === "coming-soon" || r.status === "on-request" ? r.status : "available",
     badge: str(r.badge) || undefined,
     hidden: bool(r.hidden),
   };

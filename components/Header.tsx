@@ -9,9 +9,10 @@ import { useCart } from "./CartProvider";
 
 const nav = [
   { href: "/shop", label: "Shop" },
-  { href: "/#ritual", label: "Ritual" },
+  { href: "/#ritual", label: "How to use" },
   { href: "/stores", label: "Stores" },
-  { href: "/#reviews", label: "Reviews" },
+  { href: "/#skin-guide", label: "Skin guide" },
+  { href: "/#wholesale", label: "Wholesale" },
 ];
 
 export function Header() {

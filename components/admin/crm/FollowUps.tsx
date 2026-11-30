@@ -67,7 +67,7 @@ export function NewFollowUp({
           {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </label>
-      <label className="sm:col-span-3"><span className={labelCls}>What to do</span><input className={inputCls} maxLength={500} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Ask how Glow Gold is working, offer reorder" required /></label>
+      <label className="sm:col-span-3"><span className={labelCls}>What to do</span><input className={inputCls} maxLength={500} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} placeholder="e.g. Ask how Golden Edition is working, offer reorder" required /></label>
       <div className="flex items-center gap-3 sm:col-span-3">
         <button className="btn-gold-sm" disabled={busy}>{busy ? "Saving…" : "Save follow-up"}</button>
         <button type="button" className="text-sm text-muted underline" onClick={() => setOpen(false)}>Cancel</button>
