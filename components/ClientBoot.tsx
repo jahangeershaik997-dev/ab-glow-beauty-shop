@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { captureUtm } from "@/lib/storage";
+import { track } from "@/lib/analytics";
 
 /** Captures UTM on first visit and registers the service worker. */
 export function ClientBoot() {
@@ -15,9 +16,16 @@ export function ClientBoot() {
         /* ignore */
       }
     }
+    // Count taps on any WhatsApp link (label only, never the phone number or message).
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement | null)?.closest?.("a[href*='wa.me/']") as HTMLAnchorElement | null;
+      if (a) track.whatsappClick(a.dataset.wa || "general", location.pathname);
+    };
+    document.addEventListener("click", onClick, true);
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") {
       navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
+    return () => document.removeEventListener("click", onClick, true);
   }, []);
   return null;
 }

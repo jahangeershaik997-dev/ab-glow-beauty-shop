@@ -159,9 +159,11 @@ export function CheckoutForm() {
   function finish(data: { orderId: string; total: number; branch: string; branchPhone?: string; payment: string; waLink?: string; recorded?: boolean; fulfilment?: string }) {
     const phone = normalizePhone(f.phone);
     if (coupon) setLS(USED_KEY, Array.from(new Set([...getLS<string[]>(USED_KEY, []), phone])));
-    // A purchase is reported only for an order the server saved, never for a WhatsApp hand-off.
-    if (data.recorded && data.payment !== "WhatsApp")
-      track.purchase(data.orderId, data.total, priced.lines.map((l) => ({ slug: l.slug, name: l.name, price: l.price, qty: l.qty })), data.fulfilment || "delivery");
+    // order_placed: only for an order the server SAVED. purchase: only for a verified online payment.
+    // A WhatsApp hand-off or a failed save is never a purchase.
+    const items = priced.lines.map((l) => ({ slug: l.slug, name: l.name, price: l.price, qty: l.qty }));
+    if (data.recorded) track.orderPlaced(data.orderId, data.total, items, data.fulfilment || "delivery", data.payment);
+    if (data.recorded && data.payment === "Paid online") track.purchase(data.orderId, data.total, items, data.fulfilment || "delivery");
     setLS("ab_last_order", { ...data, items: priced.lines, priced, eta: isPickup ? PICKUP_WAIT_NOTE : eta.label, at: Date.now() });
     try {
       sessionStorage.removeItem("ab_attempt");
@@ -212,10 +214,12 @@ export function CheckoutForm() {
         let orderId = makeOrderId(delivery.pincode);
         let branchLabel = branchName;
         let priceChanged = "";
+        let saved = false;
         try {
           const r = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, payment }) });
           const j = await r.json();
           if (j.ok) {
+            saved = !!j.recorded;
             orderId = j.orderId;
             branchLabel = j.branch || "To confirm";
           } else if (j.priceChanged) priceChanged = j.error;
@@ -224,8 +228,8 @@ export function CheckoutForm() {
         const text = whatsappOrderText({ orderId, customer, priced, branchName: isPickup ? `Collect from ${branchLabel}` : branchLabel, payment: "To confirm on WhatsApp", coupon });
         const link = waLink(text);
         if (waWin) waWin.location.href = link;
-        track.whatsappOrder(priced.total);
-        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link, fulfilment: base.fulfilment });
+        track.whatsappClick("checkout_order", location.pathname);
+        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link, fulfilment: base.fulfilment, recorded: saved });
         return;
       }
       if (payment === "cod") {

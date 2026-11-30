@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { site } from "@/config/site";
 import { Logo } from "./Logo";
+import { AnalyticsSettingsLink } from "./ConsentBanner";
 
 export function Footer() {
   return (
@@ -26,6 +27,7 @@ export function Footer() {
             <li><Link href="/privacy" className="hover:text-gold">Privacy Policy</Link></li>
             <li><Link href="/terms" className="hover:text-gold">Terms</Link></li>
             <li><Link href="/refund" className="hover:text-gold">Refund Policy</Link></li>
+            <li><AnalyticsSettingsLink /></li>
           </ul>
         </div>
       </div>
