@@ -19,7 +19,7 @@ A "commercial" description alone does not make a location suitable for customer 
 - [ ] Safe customer access: lit entrance, clear signage, no need to enter private rooms
 - [ ] Parking or a safe two-wheeler stop for customers
 - [ ] A staffed person during pickup hours (who, and their phone)
-- [ ] Refrigerator dedicated to stock, with a thermometer (target 2–8 °C) and a daily log
+- [ ] Refrigerator dedicated to stock, with a thermometer and a daily log; storage temperature and shelf life ONLY as stated by the manufacturer (get it in writing — not yet provided)
 - [ ] Power backup or a plan if power fails (move stock / pause pickups)
 - [ ] Stock list, labelling by order number, and a shelf for orders ready to collect
 - [ ] Payment: UPI QR at the counter; cash handling rules; receipts if needed

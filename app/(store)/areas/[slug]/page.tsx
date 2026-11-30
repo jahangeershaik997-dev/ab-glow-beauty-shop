@@ -56,6 +56,7 @@ export default async function AreaPage({ params }: { params: Promise<{ slug: str
       ))}
       <div className="mt-10 flex flex-col gap-3 sm:flex-row">
         <Link href="/shop" className="btn-gold">See the creams</Link>
+        {area.slug === "kukatpally" && <Link href="/pickup/kukatpally" className="ml-3 underline">Kukatpally pickup point</Link>}
       </div>
       {!covered && (
         <div className="mt-10">

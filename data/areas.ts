@@ -20,27 +20,37 @@ export const areaPages: AreaPage[] = [
     pincodes: ["500072", "500085"],
     published: false,
     intro:
-      "Kukatpally and KPHB are busy, fast-moving neighbourhoods, from early office commutes along the metro line to late evenings at JNTU and the KPHB phases. AB Glow creams are fresh products that need to stay cool, so here's exactly how you can get them in Kukatpally today.",
+      "Kukatpally and KPHB move fast, from early metro commutes to late evenings around JNTU and the KPHB phases. AB Glow now plans a confirmed-order pickup point in Ramarao Nagar, Kukatpally, so you can order online and collect close to home.",
     sections: [
       {
-        heading: "Why freshness matters for a cream",
+        heading: "How pickup works",
         body:
-          "Our creams are made in small batches and should not sit in a warm bag or car for long. We pack every order with an ice pack, and we ask you to keep the jar in the fridge once it's home. That is why we only promise delivery where we can reach you quickly.",
+          "1) Place your order online and choose pickup, or message us on WhatsApp at 90003 14625. 2) Wait for our confirmation that your order is ready before travelling. 3) Collect it with your order number. Pickup is 24/7 by prior confirmation only. The exact location is shared with you on confirmation.",
+      },
+      {
+        heading: "Stored refrigerated",
+        body:
+          "Creams are stored refrigerated at the pickup point until you collect them. Once home, follow the storage instructions on the jar.",
       },
       {
         heading: "Choosing your cream",
         body:
-          "Glow Classic is a light daily cream and a good place to start. Glow Plus is richer and suits a night routine. Glow Gold is our signature. Glow Platinum is our premium blend. All come in 50 g jars. If you're unsure, message us and we'll help you choose. We never promise skin-colour changes or medical results.",
+          "Glow Classic is a light daily cream and a good place to start. Glow Plus is richer and suits a night routine. Glow Gold is our signature. If you're unsure, message us and we'll help you choose. We never promise skin-colour changes or medical results. Do a patch test before first use.",
       },
       {
-        heading: "A simple routine for busy days",
+        heading: "Is the pickup point open now?",
         body:
-          "Cleanse with a gentle face wash, pat dry, then massage a pea-sized amount in upward strokes. Most customers use it at night, so it fits around office hours and college schedules. Do a patch test before first use.",
+          "Not yet. It opens only after our checks are complete. Until then you can register your interest on the pickup page and we'll let you know.",
       },
       {
-        heading: "Ordering from Kukatpally",
+        heading: "Can I walk in without an order?",
         body:
-          "Enter your pincode at checkout. If we can confirm a serving store for your pincode, you'll see the delivery time and fees before you pay. If not, you can still send your order on WhatsApp and we'll confirm what's possible for your address.",
+          "No. The pickup point is for confirmed orders only. Please always wait for our confirmation before visiting.",
+      },
+      {
+        heading: "Do you deliver to Kukatpally?",
+        body:
+          "Enter your pincode at checkout. If a store can serve your pincode you'll see the delivery time and fees before ordering; otherwise choose pickup or send your order on WhatsApp and we'll confirm what's possible.",
       },
     ],
   },

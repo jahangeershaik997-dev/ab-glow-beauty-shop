@@ -1,81 +1,94 @@
-# West Hyderabad 30-day pilot — Kukatpally · KPHB · Miyapur · Gachibowli · Kondapur
+# West Hyderabad 30-day pilot (₹5,000 total) — Kukatpally pickup point
 
-Status: **draft for owner review**. Nothing here has been sent, bought or published.
-Rules for all copy: no claims of fairness, whitening, cure or guaranteed results; no invented reviews or endorsements; say "same-day delivery" only for pincodes with a confirmed serving branch.
+**Status: proposal for owner review.** Nothing here has been sent, bought, printed or published. The pickup point stays **Proposed/inactive** until every readiness item is filled in /admin → Branches → Pickup points.
 
----
-
-## 0. Gate checks before Day 1 (must all be "yes")
-- [ ] Villa checks passed (see `villa-pickup-checklist.md`), or pilot runs delivery/enquiry-only
-- [ ] Decided which branch (if any) delivers to these pincodes; entered in /admin → Pincode coverage
-- [ ] Pincodes confirmed: Kukatpally 500072, KPHB 500085, Miyapur 500049, Gachibowli 500032, Kondapur 500084
-- [ ] Fees decided: delivery fee for West Hyderabad, pickup charge, cold-pack on pickup (yes/no)
-- [ ] Cost worksheet filled with real numbers (`pilot-cost-worksheet.csv`); offer passes the margin check
-- [ ] GA4 + Meta Pixel IDs added in Vercel (optional but needed to measure ads)
-
-Until coverage is confirmed, every message uses **enquiry wording**: "Tell us where you are — we'll confirm what's possible for your address."
+Rules for all copy:
+- No fairness/whitening, medical, cure or guaranteed-result claims; no invented reviews, follower counts or endorsements.
+- **No same-day promise** (West Hyderabad pincodes have no confirmed serving branch).
+- Never print or post the house number; the public line is "Ramarao Nagar · Kukatpally · Hyderabad – 500072".
+- Always say "24/7 pickup by prior confirmation only — wait for confirmation before travelling". Never "walk in any time".
+- Storage wording: "Creams stored refrigerated." Do not state temperatures or shelf life unless the manufacturer confirms them in writing.
 
 ---
 
-## 1. Audiences and angles
-| Audience | Where they are | What they care about | Angle (no medical/fairness claims) |
-|---|---|---|---|
-| IT professionals (Gachibowli, Kondapur, Madhapur edge) | Office commutes, gated communities | Time, low effort, quality | "A 1-minute night routine that fits a 10-hour day" |
-| Adult students (KPHB, JNTU area) | Instagram, college groups | Price, trends, friends' picks | Entry product (Glow Classic), share-with-a-friend offer |
-| Young families (Kukatpally, Miyapur) | Apartment WhatsApp groups | Trust, safety, convenience | Patch-test guidance, cold-packed freshness, local pickup |
+## 0. Gate checks before Day 1
+- [ ] Pickup point readiness complete in CRM: verified Maps pin, pickup charge (₹0 allowed but must be entered), cold-pack policy (+fee if yes), "operationally confirmed" ticked, stock physically in place
+- [ ] Owner approves publishing the full address (or decides to share it only after confirmation on WhatsApp)
+- [ ] Banner preview approved (`docs/banner/villa-banner-PREVIEW.png`) — QR tested on 2 phones
+- [ ] GA4 measurement ID (+ optional Meta Pixel) in Vercel; consent banner checked
+- [ ] Cost worksheet filled (`pilot-cost-worksheet.csv`); every offer passes the margin check
 
-## 2. Instagram content (4 posts/week for 4 weeks)
-| Week | Reels | Stories |
+Until the point is Ready, the QR page shows "not open yet" + an interest form + WhatsApp button, so the banner can go up only after Ready (recommended) or with that enquiry wording.
+
+## 1. Budget allocation (₹5,000 for 30 days — proposal)
+| Line | ₹ | Notes |
 |---|---|---|
-| 1 | "Fresh, packed cold": packing a jar with an ice pack · Brand story: 7 stores, now asking West Hyderabad | Poll: "Which area are you in?" (5 areas) · link sticker to /pickup/west-hyderabad |
-| 2 | 20-second night routine (Cleanse → Apply → Glow) · "Which cream is for me?" (Classic vs Plus vs Gold) | Q&A box: questions about routine and storage |
-| 3 | Behind the scenes at a store · customer unboxing (with written permission only) | Countdown/update on West Hyderabad availability |
-| 4 | Recap of what's available in each area (only confirmed facts) · creator collab (if agreed) | Reminder of offer expiry date |
+| Banner print (one 6×3 ft flex) | 800 | Get 2 local quotes; print only after approval |
+| A5 flyers / counter cards with the same QR (≈200) | 500 | For apartments, offices and partner counters |
+| Instagram boosted posts/reels (Kukatpally + 5 km, 18+) | 2,000 | 4 weeks × ₹500; boost only posts that already do well organically |
+| Creator/community product gifting (2–3 jars, at cost) | 1,000 | Product cost, not cash; disclosure required |
+| Ice packs / cold bags for pickups | 400 | Only if cold-pack policy = yes |
+| Contingency | 300 | Reprint, extra boost if one post clearly works |
+| **Total** | **5,000** | |
 
-Every link uses the campaign builder (/admin → Campaign links), e.g. `utm_source=instagram&utm_medium=social&utm_campaign=west_hyderabad_pilot&area=Kukatpally`.
+## 2. Weekly Instagram plan (3 posts + daily stories)
+Hooks and captions are drafts; every link comes from /admin → Campaign links (source=instagram, campaign=west_hyderabad_pickup, content=week1…week4).
 
-## 3. Local creator & community account types (no names; approach only with owner approval)
-- Hyderabad lifestyle/food creators with 5k–50k followers who post from Kukatpally / KPHB / Gachibowli
-- Skincare-routine creators who already disclose ads (#ad / Paid partnership)
-- Apartment-community pages and resident-association Instagram/WhatsApp admins
-- College club pages near JNTU (events, fests) — only for age-appropriate (18+) promotion
-- Women's professional networks / office wellness groups in the IT corridor
+| Week | Theme | Hook (reel first 2 s) | Caption — English | Telugu | Hindi | Call to action |
+|---|---|---|---|---|---|---|
+| 1 | Announcement | "Kukatpally, this one's for you." | Your glow, now closer to home. Order online, collect in Ramarao Nagar — by prior confirmation. | మీ గ్లో ఇప్పుడు ఇంటికి దగ్గరగా. ఆన్‌లైన్‌లో ఆర్డర్ చేయండి, కన్ఫర్మేషన్ తర్వాత కూకట్‌పల్లిలో తీసుకోండి. | आपका ग्लो अब घर के और पास। ऑनलाइन ऑर्डर करें, कन्फर्मेशन के बाद कूकटपल्ली से लें। | "WhatsApp 90003 14625" |
+| 2 | How pickup works | "3 steps, zero waiting." | Order → wait for our confirmation → collect with your order number. | ఆర్డర్ → మా కన్ఫర్మేషన్ → ఆర్డర్ నంబర్‌తో కలెక్ట్. | ऑर्डर → हमारा कन्फर्मेशन → ऑर्डर नंबर के साथ कलेक्ट। | Link in bio |
+| 3 | Product fit | "Classic, Plus or Gold — which one?" | A quick guide to our creams. Patch-test first. | మా క్రీమ్స్‌కు చిన్న గైడ్. ముందు ప్యాచ్ టెస్ట్ చేయండి. | हमारी क्रीम की छोटी गाइड। पहले पैच टेस्ट करें। | "Ask us on WhatsApp" |
+| 4 | Stored cold | "Why our creams live in the fridge." | Creams stored refrigerated until you collect. | మీరు తీసుకునే వరకు క్రీమ్స్ ఫ్రిజ్‌లో. | आपके लेने तक क्रीम फ्रिज में। | Offer reminder + expiry |
 
-Terms for any creator: free product + personal code; disclosure required; no scripted claims; they share only their honest experience.
+Stories: area poll (Kukatpally / KPHB / Miyapur / Moosapet / other), Q&A box, link sticker to the pickup page.
 
-## 4. Outreach drafts (owner sends personally after approval)
+## 3. Creator and community types (approach only with owner approval; no names chosen)
+- Kukatpally/KPHB lifestyle or food micro-creators (5k–50k) who already disclose paid posts
+- Apartment community admins (gated communities around Ramarao Nagar / KPHB phases)
+- Women's office/wellness groups in the Hitech City corridor
+- College clubs near JNTU — 18+ audiences only
 
-**Apartment association / community admin**
-> Hello! I'm [name] from AB Glow and Beauty Cream™, a Hyderabad skincare brand with 7 stores. We're looking at how to serve [community name] residents in West Hyderabad more easily. Would you be open to sharing a short note with residents? Anyone interested can leave their details here: [tagged link]. We won't message anyone who hasn't asked us to. Thank you!
+## 4. Outreach drafts (owner sends personally)
+**Apartment admin:** "Hello! I'm [name] from AB Glow and Beauty Cream™, a Hyderabad skincare brand. We've opened a confirmed-order pickup point in Ramarao Nagar, Kukatpally. Would you be open to sharing this note with residents? [tagged link]. We only message people who contact us first. Thank you!"
 
-**Office / HR wellness contact**
-> Hi [name], I run AB Glow, a Hyderabad skincare brand. We're piloting easier access for people working around [area]. If it suits your team, we'd be happy to share a short note your colleagues can opt into: [tagged link]. No obligation, and no messages unless someone asks us to get in touch.
+**Office contact:** "Hi [name], AB Glow is piloting a pickup point in Kukatpally for people working nearby. If useful, colleagues can see details here: [tagged link]. No messages unless someone asks us."
 
-## 5. Offers (every offer needs eligibility, expiry and a margin check in the worksheet)
-| Offer | Eligibility | Expiry | Check before using |
-|---|---|---|---|
-| ₹100 off first order (existing ABWEB100) | First order per mobile number, subtotal ≥ ₹500 | End of pilot (Day 30) | Margin after ₹100 + fees stays positive on Glow Classic |
-| Free pickup charge for first 2 weeks | Pickup orders only, once pickup is operational | Day 14 | Pickup cost per order covered by margin |
-| Refer-a-friend: both get ₹100 off | Friend's first order, referrer's next order | Day 30 | Two discounts on one sale — check combined margin |
+## 5. Offers (proposals — check margins first)
+| Offer | Eligibility | Expiry | Stacking | Margin check |
+|---|---|---|---|---|
+| ₹100 off first order (ABWEB100) | First order per mobile, subtotal ≥ ₹500 | Day 30 | Not with any other offer | Worksheet row "pickup order profit after ads" > 0 |
+| Pickup charge waived | Pickup orders, Days 1–14, only once Ready | Day 14 | Can combine with ABWEB100 only if margin still positive | Same |
+| Refer-a-friend ₹100 each | Friend's first order; referrer's next order | Day 30 | Not with ABWEB100 on the same order | Two discounts per sale — check |
 
-Never stack more than one discount per order. Do not advertise an offer for pickup before pickup is operational.
+One coupon per order (the checkout already enforces one coupon). Do not advertise pickup offers before the point is Ready.
 
-## 6. Kukatpally landing page
-Draft built at `/areas/kukatpally` (noindex, not in sitemap). It automatically switches its headline to "Same-day delivery in Kukatpally" **only** when 500072 and 500085 have a serving branch in Pincode coverage. Publish by setting `published: true` in `data/areas.ts` after you review the copy.
+## 6. Partner-counter options (proposals only, no one contacted)
+| Partner type | Fit | Model options | Pros | Cons |
+|---|---|---|---|---|
+| Salon | Strong (beauty audience) | Commission 10–15% per sale, or fixed ₹/month display fee | Trusted advice | May push own brands |
+| Pharmacy | Medium | Fixed shelf rent or commission | Footfall, fridge often available | Margin expectations, paperwork |
+| Gym | Medium | Hybrid: small fixed + commission | Health-minded members | Low beauty intent |
+| Coworking | Low–medium | Fixed counter card fee | IT audience | Small numbers |
+| Apartment clubhouse | Medium | Free/sponsored event, no rent | Residents nearby | Needs association approval |
+Percentages are placeholders to negotiate, not quotes.
 
-## 7. Risks and mitigations
-| Risk | What could go wrong | Mitigation |
-|---|---|---|
-| Traffic | Old City → West Hyderabad can take 60–90 min at peak | Promise delivery only after a test run at peak hours; prefer pickup or a West-side branch |
-| Refrigeration | Cream kept warm > 7–8 hours can spoil | Fridge with thermometer at the villa; ice packs on every handover; daily temperature log |
-| Stock | Wrong or empty stock at the villa | Small fixed stock list; staff confirm stock before "Ready for pickup" (the CRM enforces this tick) |
-| Spoilage | Uncollected orders sit too long | Collection window (e.g. 48 h); reminder message; return to fridge stock or cancel |
-| Collection | Strangers at a residential gate; safety | Confirmed-orders-only; fixed hours; order number check; never share exact address publicly until approved |
-| Payment | Cash handling at the gate | UPI preferred; staff mark "Collected" payment only when money is received |
-| Claims | Over-promising in ads | Use only confirmed facts; no skin-colour or medical claims |
+## 7. Kukatpally landing page
+Draft at `/areas/kukatpally` (unpublished, noindex, not in sitemap): local intro, how pickup works, FAQs, links to products and the pickup page. No same-day promise unless coverage for 500072 is confirmed. Publish by setting `published: true` in `data/areas.ts` after review.
 
-## 8. What to measure (weekly, in /admin)
-- Enquiries by area and campaign (Enquiries list shows area + campaign)
-- Orders by campaign (dashboard "Orders by campaign"), delivery vs pickup
-- Conversion: enquiries → orders; cost per order vs worksheet
-- Uncollected or cancelled pickup orders
+## 8. Risks
+| Risk | Mitigation |
+|---|---|
+| Traffic / collection delays | Pickup only after confirmation; agree a collection window per order |
+| Refrigeration / power | Dedicated fridge; daily check; follow manufacturer storage instructions only |
+| Stock age / spoilage | First-in-first-out; small stock; record batch/expiry as printed by manufacturer |
+| Uncollected orders | Reminder after 24 h; owner decides cancel/return policy |
+| Pricing | Pickup charge and cold-pack fee must be entered; checkout refuses pickup if missing |
+| Safety at a residence | Confirmed orders only; order-number check; address shared only per owner decision |
+
+## 9. Success measures (Marketing page in CRM, weekly)
+- QR-attributed visits and WhatsApp clicks (GA4, consented visitors only)
+- Enquiries and saved orders from `west_hyderabad_pickup`
+- Collected orders and money collected (CRM)
+- Cost per collected order = spend ÷ collected orders (target set by owner after worksheet)
+- Uncollected/cancelled pickup orders (target: near zero)
