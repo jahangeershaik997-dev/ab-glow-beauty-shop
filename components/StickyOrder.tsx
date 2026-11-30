@@ -8,7 +8,7 @@ import { useCart } from "./CartProvider";
 export function StickyOrder() {
   const path = usePathname();
   const { count, ready } = useCart();
-  if (["/cart", "/checkout"].includes(path) || path.startsWith("/order") || path.startsWith("/product")) return null;
+  if (["/cart", "/checkout"].includes(path) || path.startsWith("/order") || path.startsWith("/product") || path.startsWith("/pickup")) return null;
   const href = ready && count > 0 ? "/cart" : "/shop";
   return (
     <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
