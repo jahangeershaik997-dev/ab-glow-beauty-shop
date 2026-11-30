@@ -13,9 +13,23 @@ export function storageMissing() {
   );
 }
 
-/** Turn a Sheet result into an honest HTTP response. */
+/** Turn a Sheet result into an honest HTTP response (null when it succeeded). */
 export function sheetFailure(r: SheetResult) {
   if (r.ok) return null;
-  if (r.conflict) return jsonNoStore({ error: r.error, conflict: true, current: (r as Record<string, unknown>).order ?? null }, 409);
+  const rec = r as Record<string, unknown>;
+  if (r.conflict) return jsonNoStore({ error: r.error, conflict: true, current: rec.record ?? rec.order ?? null }, 409);
+  if (r.code === 409) return jsonNoStore({ error: r.error, existing: rec.existing ?? null }, 409);
+  if (r.code === 404) return jsonNoStore({ error: r.error }, 404);
   return jsonNoStore({ error: `Not saved: ${r.error}` }, r.code && r.code >= 400 && r.code < 600 ? r.code : 502);
+}
+
+export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T | null> {
+  const t = await req.text().catch(() => "");
+  if (!t || t.length > 50_000) return null;
+  try {
+    const j = JSON.parse(t);
+    return j && typeof j === "object" ? (j as T) : null;
+  } catch {
+    return null;
+  }
 }
