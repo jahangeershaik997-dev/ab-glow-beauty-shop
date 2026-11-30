@@ -28,18 +28,34 @@ npm run build                # always run before pushing
 | Name | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | `https://abglow.shop` (used for SEO and the sitemap) |
-| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | Razorpay key id (`rzp_test_…` or `rzp_live_…`) |
-| `RAZORPAY_KEY_SECRET` | Razorpay key secret (server only) |
-| `GOOGLE_SHEET_WEBHOOK_URL` | Apps Script web app URL (`…/exec`) |
-| `GOOGLE_SHEET_WEBHOOK_SECRET` | Optional shared secret. Must match `SECRET` in the script |
-| `NEXT_PUBLIC_GA_ID` | Google Analytics 4 id (`G-XXXX`). GA4 loads only if this is set |
-| `NEXT_PUBLIC_META_PIXEL_ID` | Meta Pixel id. The pixel loads only if this is set |
+| `GOOGLE_SHEET_WEBHOOK_URL` | Apps Script web app URL (`…/exec`). Stores orders, leads, products, branches, settings |
+| `GOOGLE_SHEET_WEBHOOK_SECRET` | Must equal the `SECRET` script property in Apps Script. Required for the dashboard |
+| `ADMIN_PASSWORD` | Owner password for `/admin` (12+ characters) |
+| `ADMIN_SESSION_SECRET` | 32+ random characters used to sign admin sessions. Changing it signs everyone out |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay keys (online payment shows only when these **and** the Sheet are set) |
+| `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_META_PIXEL_ID` | Optional analytics |
 
-After changing env vars, redeploy (Vercel → Deployments → Redeploy).
+After changing env vars, redeploy (Vercel → Deployments → Redeploy). Generate a secret with `openssl rand -base64 48`.
 
-If the Razorpay keys are missing, checkout offers **Order on WhatsApp** (opens wa.me with the full order filled in) and **Cash on delivery**.
+Without the Sheet: the shop still works with the built-in products, but checkout offers **only "Order on WhatsApp"** (COD and online orders need somewhere to be saved), the popup is hidden, and `/admin` shows "Setup required".
+
+## Owner dashboard (`/admin`)
+
+Overview, Orders (status, payment status, branch reassignment, notes, history), Products, Branches & delivery (map pins, pincode coverage, fees, delivery-check tool), Customers & leads, Reports with CSV export.
+
+- Data lives in the Google Sheet. Edits use version checks: if two people edit the same thing, the second save is refused instead of overwriting.
+- "Money collected" counts only verified online payments and orders you mark **Collected**. Delivered ≠ paid.
+- 30% / 70% shares are recorded at order time on the order total (items + delivery + cold pack + COD fee − discount).
+
+## Delivery assignment (no default branch)
+
+- A pincode gets a **Serving branch** only if it is listed in *Pincode coverage*. Other Hyderabad/Nizamabad pincodes show "Please contact us to confirm delivery to this pincode." and can order only via WhatsApp.
+- "Use my location" picks a **Nearest branch** (straight-line, approximate) only when every active branch in that city has **verified** coordinates, and only within the delivery radius.
+- Nizamabad pincodes can only be served by Nizamabad branches. The server recomputes the branch for every order.
 
 ## Adding products and photos
+
+Once the Sheet is connected, edit products in `/admin → Products` (image = `/products/<file>.jpg` committed to the repo, or a direct https image link, checked on save). Before that, edit the defaults below.
 
 1. Put the photo in `public/products/`, e.g. `public/products/glow-gold.jpg`. Square, about 1200×1200, JPG or WebP.
 2. In `data/products.ts`, set `image: "/products/glow-gold.jpg"`.
@@ -50,13 +66,11 @@ If the Razorpay keys are missing, checkout offers **Order on WhatsApp** (opens w
 
 ## Stores and delivery
 
-- Fill `lat`, `lng` and `mapsUrl` in `data/branches.ts` (right-click a place in Google Maps to copy its coordinates). With coordinates set, "Use my location" picks the nearest store by distance. Without them, the pincode map in `data/delivery.ts` decides.
-- Allowed areas: Hyderabad pincodes 500001–500100, plus `extraHyderabadPincodes`, plus `nizamabadPincodes` (always served by the Nizamabad store). Everything else shows "Not delivering here yet".
-- Orders placed after `cutoffHour` (18:00 IST) show "Delivered tomorrow morning".
+Manage branches, verified coordinates, coverage and fees in `/admin → Branches & delivery`. The files in `/data` are only the defaults used before the Sheet is connected.
 
 ## Connecting the Google Sheet
 
-Follow the steps at the top of `docs/google-sheet-webhook.gs`. In short: create a Sheet, paste the script into Extensions → Apps Script, deploy it as a web app with access set to "Anyone", then set `GOOGLE_SHEET_WEBHOOK_URL` in Vercel.
+Follow the steps at the top of `docs/google-sheet-webhook.gs`: paste the script into Extensions → Apps Script, add a `SECRET` script property, deploy as a web app (Execute as: Me, access: Anyone), set `GOOGLE_SHEET_WEBHOOK_URL` and `GOOGLE_SHEET_WEBHOOK_SECRET` in Vercel, redeploy, then click "Copy defaults into the Sheet" in `/admin`.
 
 - Orders go to the **Orders** tab with status "New" and the 30% / 70% share columns.
 - Popup sign-ups go to the **Leads** tab.
