@@ -1,6 +1,7 @@
 import { requireStaff } from "@/lib/admin-guard";
 import { jsonNoStore, readJson, sheetFailure, storageMissing } from "@/lib/admin-api";
 import { updateRecord } from "@/lib/crm";
+import { loadStoreFresh } from "@/lib/store";
 import { fetchStaff, hashPassword, passwordProblem, refreshStaff } from "@/lib/staff";
 
 /**
@@ -14,7 +15,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const miss = storageMissing();
   if (miss) return miss;
   const id = decodeURIComponent((await params).id);
-  const b = await readJson<{ expectedVersion?: number; name?: string; active?: boolean; password?: string }>(req);
+  const b = await readJson<{ expectedVersion?: number; name?: string; active?: boolean; password?: string; branchId?: string }>(req);
   if (!b || !Number.isInteger(b.expectedVersion)) return jsonNoStore({ error: "Reload and try again." }, 400);
   const staff = await fetchStaff();
   if (!staff) return jsonNoStore({ error: "Not saved: could not read staff accounts." }, 502);
@@ -27,6 +28,11 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     changes.name = n;
   }
   if (b.active !== undefined) changes.active = !!b.active;
+  if (b.branchId !== undefined) {
+    const store = await loadStoreFresh();
+    if (!store.branches.some((x) => x.id === b.branchId && x.active)) return jsonNoStore({ error: "Choose an active branch." }, 400);
+    changes.branchId = b.branchId;
+  }
   if (b.password !== undefined) {
     const e = passwordProblem(String(b.password));
     if (e) return jsonNoStore({ error: e }, 400);

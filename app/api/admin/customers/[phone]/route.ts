@@ -1,6 +1,7 @@
 import { requireStaff } from "@/lib/admin-guard";
 import { jsonNoStore, readJson, sheetFailure, storageMissing } from "@/lib/admin-api";
-import { fetchCustomers, normalizeIndianPhone, toCustomer, updateRecord, validateCustomerInput } from "@/lib/crm";
+import { normalizeIndianPhone, toCustomer, updateRecord, validateCustomerInput } from "@/lib/crm";
+import { loadScoped } from "@/lib/scope-data";
 
 /** Update customer details / consents, or add a note. Phone (the key) can't change. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ phone: string }> }) {
@@ -17,10 +18,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ phone:
   const v = validateCustomerInput(fields, true);
   if (!v.ok) return jsonNoStore({ error: v.error }, 400);
   const changes: Record<string, unknown> = { ...v.value };
+  const d = await loadScoped(g.session);
+  if (!d.ok) return jsonNoStore({ error: `Not saved: ${d.error}` }, 502);
+  const c = d.customers.find((x) => x.phone === phone);
+  if (!c) return jsonNoStore({ error: "Customer not found." }, 404);
+  // Only the owner can move a customer to another branch.
+  if (g.session.role !== "owner") delete changes.preferredBranchId;
   if (changes.orderUpdatesConsent !== undefined || changes.marketingConsent !== undefined) {
     // Record when consent changed (the Sheet only writes fields that actually differ).
-    const cur = await fetchCustomers();
-    const c = cur.ok ? cur.items.find((x) => x.phone === phone) : undefined;
     if (c && (c.orderUpdatesConsent !== changes.orderUpdatesConsent || c.marketingConsent !== changes.marketingConsent))
       changes.consentUpdatedAt = new Date().toISOString();
   }

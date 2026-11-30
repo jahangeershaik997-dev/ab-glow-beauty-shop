@@ -4,6 +4,7 @@ import { ORDER_STATUSES, PAYMENT_STATUSES, fetchOrders, normalizeOrder } from "@
 import { eligibleBranches, zoneForPincode } from "@/lib/delivery";
 import { callSheet } from "@/lib/sheet";
 import { loadStoreFresh } from "@/lib/store";
+import { canSeeOrder, scopeOf } from "@/lib/scope";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -16,7 +17,8 @@ export async function GET(req: Request, { params }: Ctx) {
   const [orders, audit] = await Promise.all([fetchOrders(), callSheet<{ audit: unknown[] }>("listAudit", { entity: "order", entityId: id })]);
   if (!orders.ok) return jsonNoStore({ error: orders.error }, 502);
   const order = orders.orders.find((o) => o.orderId === id);
-  if (!order) return jsonNoStore({ error: "Order not found." }, 404);
+  // Another branch's order looks exactly like a missing one.
+  if (!order || !canSeeOrder(order, scopeOf(g.session))) return jsonNoStore({ error: "Order not found." }, 404);
   return jsonNoStore({ ok: true, order, audit: audit.ok ? audit.audit : [], auditError: audit.ok ? null : audit.error });
 }
 
@@ -52,6 +54,14 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (b.note !== undefined) {
     const note = String(b.note).trim().slice(0, 500);
     if (note) changes.note = note;
+  }
+  // Branch logins may only touch their own branch's orders.
+  if (g.session.role !== "owner") {
+    const all = await fetchOrders();
+    if (!all.ok) return jsonNoStore({ error: `Not saved: ${all.error}` }, 502);
+    const mine = all.orders.find((o) => o.orderId === id);
+    if (!mine || !canSeeOrder(mine, scopeOf(g.session))) return jsonNoStore({ error: "Order not found." }, 404);
+    if (b.branchId !== undefined) return jsonNoStore({ error: "Only the owner can move an order to another branch." }, 403);
   }
   if (b.branchId !== undefined) {
     const [store, orders] = await Promise.all([loadStoreFresh(), fetchOrders()]);
