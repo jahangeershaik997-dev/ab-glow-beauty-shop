@@ -1,5 +1,5 @@
 /**
- * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.2 (CRM + branch logins + fast reads)
+ * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.3 (CRM + branch logins + fast reads + pickup points + campaigns)
  *
  * Stores orders, leads, the product catalogue, branches, delivery coverage,
  * delivery settings and an audit trail in one Google Sheet. The website talks
@@ -39,6 +39,7 @@ var TABS = {
     "coupon", "source", "utm", "whatsappConsent", "status", "myShare", "ownerShare",
     "notes", "version", "updatedAt",
     "idempotencyKey", "orderUpdatesConsent", "marketingConsent", "createdBy",
+    "fulfilment", "pickupFee", "latestUtm", "interestedArea",
   ],
   Staff: ["id", "username", "name", "role", "active", "passwordHash", "passwordVersion", "createdAt", "updatedAt", "version", "branchId"],
   Customers: [
@@ -49,7 +50,11 @@ var TABS = {
   Enquiries: [
     "id", "createdAt", "name", "phone", "source", "sourceRef", "message", "stage", "assignedTo",
     "nextAction", "nextActionAt", "customerPhone", "branchId", "marketingConsent", "notes",
-    "createdBy", "updatedAt", "version",
+    "createdBy", "updatedAt", "version", "area", "utm", "latestUtm",
+  ],
+  PickupPoints: [
+    "id", "slug", "name", "publicName", "area", "pincode", "address", "addressApproved", "lat", "lng", "coordsVerified",
+    "mapsUrl", "phone", "hours", "instructions", "access", "refrigerated", "pickupFee", "coldPackOnPickup", "status", "updatedAt",
   ],
   FollowUps: [
     "id", "dueAt", "assignedTo", "note", "status", "customerPhone", "enquiryId",
@@ -63,7 +68,7 @@ var TABS = {
   Audit: ["at", "entity", "entityId", "field", "from", "to", "actor", "note"],
 };
 
-var ORDER_STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Cancelled"];
+var ORDER_STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Ready for pickup", "Collected", "Cancelled"];
 var PAYMENT_STATUSES = ["Unpaid", "Paid online", "Collected", "Refunded"];
 var TEXT_COLS = {
   phone: 1, pincode: 1, orderId: 1, id: 1, slug: 1, branchId: 1, key: 1, value: 1, phones: 1, entityId: 1,
@@ -269,10 +274,12 @@ var ACTIONS = {
     append_("Leads", o);
     // Every genuine website form submission also becomes an enquiry for staff.
     append_("Enquiries", {
-      id: "ENQ-" + Utilities_id_(), createdAt: o.createdAt, name: "", phone: o.phone, source: "Website",
-      sourceRef: "lead:" + o.createdAt + ":" + o.phone, message: "₹100 first-order offer sign-up (" + (o.page || "website") + ")",
-      stage: "New", assignedTo: "", nextAction: "Send ₹100 code / welcome message", nextActionAt: "",
+      id: "ENQ-" + Utilities_id_(), createdAt: o.createdAt, name: o.name || "", phone: o.phone, source: "Website",
+      sourceRef: "lead:" + o.createdAt + ":" + o.phone,
+      message: o.message || ("₹100 first-order offer sign-up (" + (o.page || "website") + ")"),
+      stage: "New", assignedTo: "", nextAction: o.nextAction || "Send ₹100 code / welcome message", nextActionAt: "",
       marketingConsent: o.whatsappConsent === "Yes" ? "Yes" : "No", createdBy: "website", updatedAt: now_(), version: 1,
+      area: o.area || "", utm: o.utm || "", latestUtm: o.latestUtm || "",
     });
     return { ok: true };
   },
@@ -310,7 +317,7 @@ var ACTIONS = {
       enquiries: strip_(readAll_("Enquiries")),
       followUps: strip_(readAll_("FollowUps")),
       staff: staff,
-      store: { products: store.products, branches: store.branches, coverage: store.coverage, settings: store.settings, revs: store.revs },
+      store: { products: store.products, branches: store.branches, coverage: store.coverage, settings: store.settings, pickupPoints: store.pickupPoints, revs: store.revs },
     };
   },
   listCustomers: function () { return { ok: true, customers: strip_(readAll_("Customers")) }; },
@@ -391,7 +398,8 @@ var ACTIONS = {
       branches: strip_(readAll_("Branches")),
       coverage: strip_(readAll_("Coverage")),
       settings: settings,
-      revs: { products: rev_("products"), branches: rev_("branches"), coverage: rev_("coverage"), settings: rev_("settings") },
+      pickupPoints: strip_(readAll_("PickupPoints")),
+      revs: { products: rev_("products"), branches: rev_("branches"), coverage: rev_("coverage"), settings: rev_("settings"), pickupPoints: rev_("pickupPoints") },
     };
   },
 
@@ -399,6 +407,8 @@ var ACTIONS = {
   saveProducts: function (d) { return upsert_("Products", "products", "slug", d); },
   /** Upsert branches by id. */
   saveBranches: function (d) { return upsert_("Branches", "branches", "id", d); },
+  /** Upsert pickup points by id (kept separate from the 7 branches). */
+  savePickupPoints: function (d) { return upsert_("PickupPoints", "pickupPoints", "id", d); },
 
   /** Replace the coverage list (explicit owner edit). */
   saveCoverage: function (d) {
