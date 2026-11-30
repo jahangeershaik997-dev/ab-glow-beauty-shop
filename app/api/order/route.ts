@@ -4,6 +4,7 @@ import { validateCheckout, type CheckoutInput } from "@/lib/checkout-server";
 import { makeOrderId } from "@/lib/order";
 import { callSheet, sheetConfig } from "@/lib/sheet";
 import { verifySignature } from "@/lib/razorpay";
+import { refreshCrm } from "@/lib/snapshot";
 
 /**
  * Records an order. The serving branch is always recomputed here; a branch id
@@ -83,6 +84,7 @@ export async function POST(req: Request) {
     const r = await callSheet<{ orderId: string; duplicate?: boolean }>("appendOrder", { order: record });
     recorded = r.ok;
     if (r.ok && r.duplicate) finalId = r.orderId; // retry of an order we already saved
+    if (r.ok) refreshCrm();
     if (!r.ok) recordError = r.error;
   } else {
     recordError = "Order storage is not connected.";

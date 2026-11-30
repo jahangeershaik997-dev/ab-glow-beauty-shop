@@ -2,7 +2,7 @@ import { getStaffSession } from "@/lib/admin-guard";
 import { sheetConfig } from "@/lib/sheet";
 import { OWNER_NAME, OWNER_USERNAME, fetchStaff, publicStaff } from "@/lib/staff";
 import { StaffManager } from "@/components/admin/crm/StaffManager";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { Card, NoAccess, PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
 
 export default async function StaffPage() {
@@ -14,7 +14,7 @@ export default async function StaffPage() {
         <SetupRequired />
       </>
     );
-  const [staff, store] = await Promise.all([fetchStaff(), loadStoreFresh()]);
+  const [staff, store] = await Promise.all([fetchStaff(), loadStoreForPage()]);
   if (!staff) return <SheetError error="Could not read staff accounts." />;
   return (
     <>

@@ -5,7 +5,7 @@ import { fetchOrders, filterOrders, COLLECTED_PAYMENT, PENDING_STATUSES } from "
 import { fetchEnquiries, fetchFollowUps, followUpBucket } from "@/lib/crm";
 import { getStaffSession } from "@/lib/admin-guard";
 import { sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { branchIssues } from "@/data/branches";
 import { inr } from "@/lib/format";
 import { Filters } from "@/components/admin/Filters";
@@ -55,7 +55,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const sp = await searchParams;
   const session = await getStaffSession();
   const isOwner = session?.role === "owner";
-  const store = await loadStoreFresh();
+  const store = await loadStoreForPage();
 
   if (!sheetConfig().configured)
     return (

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { fetchOrders, filterOrders, shareBasis, summarize } from "@/lib/admin-data";
 import { byBranch } from "@/lib/admin-reports";
 import { sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { inr } from "@/lib/format";
 import { Filters } from "@/components/admin/Filters";
 import { Card, Empty, NoAccess, PageTitle, SetupRequired, SheetError, Stat } from "@/components/admin/ui";
@@ -18,7 +18,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <SetupRequired />
       </>
     );
-  const [store, r] = await Promise.all([loadStoreFresh(), fetchOrders()]);
+  const [store, r] = await Promise.all([loadStoreForPage(), fetchOrders()]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
   return (
     <>

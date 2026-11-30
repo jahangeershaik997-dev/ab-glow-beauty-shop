@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { fetchCustomers, fetchEnquiries, fetchFollowUps, followUpBucket, normalizeIndianPhone } from "@/lib/crm";
 import { fetchOrders } from "@/lib/admin-data";
 import { sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { assignableStaff } from "@/lib/staff";
 import { inr } from "@/lib/format";
 import { CustomerEditor } from "@/components/admin/crm/CustomerEditor";
@@ -18,7 +18,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ phone
   const phone = normalizeIndianPhone(decodeURIComponent((await params).phone));
   if (!phone) notFound();
   const session = (await _gss())!;
-  const [{ c, o, f, e }, store, staff] = await Promise.all([scopedLists(session), loadStoreFresh(), assignableFor(session)]);
+  const [{ c, o, f, e }, store, staff] = await Promise.all([scopedLists(session), loadStoreForPage(), assignableFor(session)]);
   if (!c.ok) return <SheetError error={c.error} />;
   const cust = c.items.find((x) => x.phone === phone);
   if (!cust) notFound();

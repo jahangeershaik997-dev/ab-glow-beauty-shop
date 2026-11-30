@@ -5,7 +5,7 @@ import { getStaffSession as _gss } from "@/lib/admin-guard";
 import { fetchCustomers, normalizeIndianPhone } from "@/lib/crm";
 import { fetchOrders } from "@/lib/admin-data";
 import { sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { inr } from "@/lib/format";
 import { AddCustomer } from "@/components/admin/crm/AddCustomer";
 import { Badge, Card, Empty, PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
@@ -20,7 +20,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       </>
     );
   const session = (await _gss())!;
-  const [{ c, o }, store] = await Promise.all([scopedLists(session), loadStoreFresh()]);
+  const [{ c, o }, store] = await Promise.all([scopedLists(session), loadStoreForPage()]);
   const query = q.trim().toLowerCase();
   const phone = normalizeIndianPhone(query);
   const digits = query.replace(/\D/g, "");

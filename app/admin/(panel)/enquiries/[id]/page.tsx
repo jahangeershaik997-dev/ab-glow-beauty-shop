@@ -5,7 +5,7 @@ import { getStaffSession as _gss } from "@/lib/admin-guard";
 import { notFound } from "next/navigation";
 import { fetchCustomers, fetchEnquiries, fetchFollowUps, followUpBucket } from "@/lib/crm";
 import { sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { assignableStaff } from "@/lib/staff";
 import { EnquiryEditor } from "@/components/admin/crm/EnquiryEditor";
 import { FollowUpItem, NewFollowUp } from "@/components/admin/crm/FollowUps";
@@ -29,7 +29,7 @@ export default async function EnquiryPage({ params }: { params: Promise<{ id: st
       <Link href="/admin/enquiries" className="text-sm text-muted hover:text-cream">← Enquiries</Link>
       <PageTitle title={enq.name || (enq.phone ? `+91 ${enq.phone}` : "Enquiry")} sub={`${enq.source} · ${enq.id}`} />
       <div className="grid gap-4 md:grid-cols-[1fr_360px]">
-        <EnquiryEditor isOwner={session.role === "owner"} branches={(await loadStoreFresh()).branches.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name }))} enquiry={enq} staff={staff} existingCustomer={existing ? { phone: existing.phone, name: existing.name } : null} />
+        <EnquiryEditor isOwner={session.role === "owner"} branches={(await loadStoreForPage()).branches.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name }))} enquiry={enq} staff={staff} existingCustomer={existing ? { phone: existing.phone, name: existing.name } : null} />
         <Card>
           <p className="mb-3 text-sm font-medium">Follow-ups</p>
           <NewFollowUp staff={staff} enquiryId={id} customerPhone={enq.customerPhone} />

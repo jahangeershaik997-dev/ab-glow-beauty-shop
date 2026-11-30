@@ -1,5 +1,5 @@
 import { sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { BranchesEditor } from "@/components/admin/BranchesEditor";
 import { CoverageEditor } from "@/components/admin/CoverageEditor";
 import { SettingsEditor } from "@/components/admin/SettingsEditor";
@@ -11,7 +11,7 @@ import { NoAccess, PageTitle, SetupRequired, SheetError } from "@/components/adm
 export default async function BranchesPage() {
   if ((await getStaffSession())?.role !== "owner") return <NoAccess />;
   const configured = sheetConfig().configured;
-  const store = await loadStoreFresh();
+  const store = await loadStoreForPage();
   return (
     <>
       <PageTitle title="Branches & delivery" sub="Branch details, verified map pins, pincode coverage and delivery fees." />

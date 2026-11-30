@@ -5,7 +5,7 @@ import { getStaffSession as _gss } from "@/lib/admin-guard";
 import { notFound } from "next/navigation";
 import { fetchOrders } from "@/lib/admin-data";
 import { callSheet, sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { eligibleBranches, zoneForPincode } from "@/lib/delivery";
 import { OrderEditor } from "@/components/admin/OrderEditor";
 import { PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
@@ -15,7 +15,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   if (!sheetConfig().configured) return <SetupRequired />;
   const session = (await _gss())!;
   const [store, r, audit] = await Promise.all([
-    loadStoreFresh(),
+    loadStoreForPage(),
     scopedLists(session).then((x) => x.o),
     callSheet<{ audit: Record<string, string>[] }>("listAudit", { entity: "order", entityId: id }),
   ]);

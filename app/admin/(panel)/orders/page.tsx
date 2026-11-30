@@ -5,7 +5,7 @@ import { getStaffSession as _gss } from "@/lib/admin-guard";
 import { Suspense } from "react";
 import { fetchOrders, filterOrders, ORDER_STATUSES } from "@/lib/admin-data";
 import { sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { inr } from "@/lib/format";
 import { Filters } from "@/components/admin/Filters";
 import { Badge, Empty, PageTitle, SetupRequired, SheetError, statusTone } from "@/components/admin/ui";
@@ -20,7 +20,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       </>
     );
   const session = (await _gss())!;
-  const [store, r] = await Promise.all([loadStoreFresh(), scopedLists(session).then((x) => x.o)]);
+  const [store, r] = await Promise.all([loadStoreForPage(), scopedLists(session).then((x) => x.o)]);
   const branchOpts = session.role === "owner" ? store.branches : store.branches.filter((b) => b.id === session.branchId);
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
   return (

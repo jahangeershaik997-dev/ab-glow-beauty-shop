@@ -5,6 +5,7 @@ import { eligibleBranches, zoneForPincode } from "@/lib/delivery";
 import { callSheet } from "@/lib/sheet";
 import { loadStoreFresh } from "@/lib/store";
 import { canSeeOrder, scopeOf } from "@/lib/scope";
+import { refreshCrm } from "@/lib/snapshot";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -94,5 +95,6 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
   const fail = sheetFailure(r);
   if (fail) return fail;
+  refreshCrm();
   return jsonNoStore({ ok: true, order: normalizeOrder((r as { order: Record<string, unknown> }).order) });
 }

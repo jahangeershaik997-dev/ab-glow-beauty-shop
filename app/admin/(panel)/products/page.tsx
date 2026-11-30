@@ -1,5 +1,5 @@
 import { sheetConfig } from "@/lib/sheet";
-import { loadStoreFresh } from "@/lib/store";
+import { loadStoreForPage } from "@/lib/store";
 import { ProductsEditor } from "@/components/admin/ProductsEditor";
 import { getStaffSession } from "@/lib/admin-guard";
 import { NoAccess, PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
@@ -14,7 +14,7 @@ export default async function ProductsPage() {
         <SetupRequired />
       </>
     );
-  const store = await loadStoreFresh();
+  const store = await loadStoreForPage();
   if (store.error) return <SheetError error={store.error} />;
   return (
     <>
