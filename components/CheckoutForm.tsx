@@ -6,9 +6,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { site } from "@/config/site";
 import { deliveryEta } from "@/lib/delivery";
 import { inr, isValidIndianPhone, normalizePhone } from "@/lib/format";
-import { priceCart, type PaymentType } from "@/lib/pricing";
+import { priceCart, type Fulfilment, type PaymentType } from "@/lib/pricing";
+import { PICKUP_WAIT_NOTE, isPickupPublic, pickupDirections } from "@/data/pickup-points";
 import { whatsappOrderText, waLink, makeOrderId, type Customer } from "@/lib/order";
-import { getLS, getUtm, setLS } from "@/lib/storage";
+import { getInterestedArea, getLatestUtm, getLS, getUtm, setLS } from "@/lib/storage";
 import { track } from "@/lib/analytics";
 import { useCart } from "./CartProvider";
 import { useStore } from "./StoreProvider";
@@ -46,6 +47,12 @@ export function CheckoutForm() {
   const [consent, setConsent] = useState(false);
   const [marketing, setMarketing] = useState(false);
   const [delivery, setDelivery] = useState<DeliveryState>({ pincode: "", mode: "pincode", result: null, coords: null });
+  // Pickup is offered only when at least one pickup point is approved and active.
+  const publicPickups = store.pickupPoints.filter(isPickupPublic);
+  const [fulfilment, setFulfilment] = useState<Fulfilment>("delivery");
+  const [pickupId, setPickupId] = useState(publicPickups[0]?.id || "");
+  const isPickup = fulfilment === "pickup" && publicPickups.length > 0;
+  const pickup = isPickup ? publicPickups.find((p) => p.id === pickupId) || null : null;
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
@@ -64,9 +71,15 @@ export function CheckoutForm() {
     if (saved) setF(saved);
   }, []);
 
-  const priced = useMemo(() => priceCart(store, lines, { payment, coupon }), [store, lines, payment, coupon]);
-  const assigned = delivery.result?.status === "ok" ? delivery.result : null;
-  const needsContact = delivery.result?.status === "contact" || delivery.result?.status === "out_of_range";
+  const priced = useMemo(
+    () => priceCart(store, lines, { payment, coupon, fulfilment: isPickup ? "pickup" : "delivery", pickup }),
+    [store, lines, payment, coupon, isPickup, pickup],
+  );
+  const assigned = !isPickup && delivery.result?.status === "ok" ? delivery.result : null;
+  const needsContact = !isPickup && (delivery.result?.status === "contact" || delivery.result?.status === "out_of_range");
+  useEffect(() => {
+    if (isPickup && payment === "online") setPayment("cod");
+  }, [isPickup, payment]);
   // Without a confirmed serving branch, only WhatsApp ordering is offered.
   useEffect(() => {
     if (needsContact && payment !== "whatsapp") setPayment("whatsapp");
@@ -94,7 +107,7 @@ export function CheckoutForm() {
     try {
       const r = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, phone: f.phone }) });
       const j = await r.json();
-      if (j.ok && priceCart(store, lines, { payment, coupon: code }).discount === 0) {
+      if (j.ok && priceCart(store, lines, { payment, coupon: code, fulfilment: isPickup ? "pickup" : "delivery", pickup }).discount === 0) {
         setCoupon(null);
         return setCouponMsg(`Add items worth ${inr(site.coupon.minSubtotal)} or more to use this coupon.`);
       }
@@ -109,8 +122,12 @@ export function CheckoutForm() {
     const e: Record<string, string> = {};
     if (f.name.trim().length < 2) e.name = "Please enter your name.";
     if (!isValidIndianPhone(f.phone)) e.phone = "Enter a valid 10-digit mobile number starting with 6–9.";
-    if (f.address.trim().length < 8) e.address = "Please enter your full address.";
-    if (!delivery.result) e.pincode = "Enter your 6-digit pincode.";
+    if (isPickup) {
+      if (!pickup) e.pickup = "Choose a pickup point.";
+    } else if (f.address.trim().length < 8) e.address = "Please enter your full address.";
+    if (isPickup) {
+      /* no pincode needed for pickup */
+    } else if (!delivery.result) e.pincode = "Enter your 6-digit pincode.";
     else if (delivery.result.status === "invalid") e.pincode = "Enter your 6-digit pincode.";
     else if (delivery.result.status === "unsupported") e.pincode = "Not delivering here yet.";
     else if (delivery.result.status !== "ok" && payment !== "whatsapp") e.pincode = "Please contact us to confirm delivery to this pincode.";
@@ -139,11 +156,13 @@ export function CheckoutForm() {
     }
   }
 
-  function finish(data: { orderId: string; total: number; branch: string; branchPhone?: string; payment: string; waLink?: string }) {
+  function finish(data: { orderId: string; total: number; branch: string; branchPhone?: string; payment: string; waLink?: string; recorded?: boolean; fulfilment?: string }) {
     const phone = normalizePhone(f.phone);
     if (coupon) setLS(USED_KEY, Array.from(new Set([...getLS<string[]>(USED_KEY, []), phone])));
-    track.purchase(data.orderId, data.total, priced.lines.map((l) => ({ slug: l.slug, name: l.name, price: l.price, qty: l.qty })));
-    setLS("ab_last_order", { ...data, items: priced.lines, priced, eta: eta.label, at: Date.now() });
+    // A purchase is reported only for an order the server saved, never for a WhatsApp hand-off.
+    if (data.recorded && data.payment !== "WhatsApp")
+      track.purchase(data.orderId, data.total, priced.lines.map((l) => ({ slug: l.slug, name: l.name, price: l.price, qty: l.qty })), data.fulfilment || "delivery");
+    setLS("ab_last_order", { ...data, items: priced.lines, priced, eta: isPickup ? PICKUP_WAIT_NOTE : eta.label, at: Date.now() });
     try {
       sessionStorage.removeItem("ab_attempt");
     } catch {
@@ -156,7 +175,7 @@ export function CheckoutForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setServerErr("");
-    if (!validate() || !delivery.result) return;
+    if (!validate() || (!isPickup && !delivery.result)) return;
     setLS("ab_customer", f);
     const customer: Customer = {
       name: f.name.trim(),
@@ -164,7 +183,7 @@ export function CheckoutForm() {
       address: f.address.trim(),
       landmark: f.landmark.trim(),
       area: f.area.trim(),
-      pincode: delivery.pincode,
+      pincode: isPickup ? pickup!.pincode : delivery.pincode,
       whatsappConsent: consent,
       marketingConsent: marketing,
     };
@@ -176,10 +195,14 @@ export function CheckoutForm() {
       coords: delivery.mode === "location" ? delivery.coords : null,
       branchId: assigned?.branch.id,
       utm: getUtm(),
+      latestUtm: getLatestUtm(),
+      interestedArea: getInterestedArea(),
+      fulfilment: isPickup ? "pickup" : "delivery",
+      pickupPointId: pickup?.id,
       expectedTotal: priced.total,
-      idempotencyKey: attemptKey(lines, delivery.pincode, payment, customer.phone),
+      idempotencyKey: attemptKey(lines, isPickup ? `pickup:${pickup?.id}` : delivery.pincode, payment, customer.phone),
     };
-    const branchName = assigned ? assigned.branch.name : "To confirm";
+    const branchName = pickup ? pickup.publicName : assigned ? assigned.branch.name : "To confirm";
     setBusy(true);
     // Open the WhatsApp tab synchronously so popup blockers allow it.
     const waWin = payment === "whatsapp" ? window.open("about:blank", "_blank") : null;
@@ -198,17 +221,18 @@ export function CheckoutForm() {
           } else if (j.priceChanged) priceChanged = j.error;
         } catch { /* still allow WhatsApp ordering if our server is unreachable */ }
         if (priceChanged) throw new Error(priceChanged);
-        const text = whatsappOrderText({ orderId, customer, priced, branchName: branchLabel, payment: "To confirm on WhatsApp", coupon });
+        const text = whatsappOrderText({ orderId, customer, priced, branchName: isPickup ? `Collect from ${branchLabel}` : branchLabel, payment: "To confirm on WhatsApp", coupon });
         const link = waLink(text);
         if (waWin) waWin.location.href = link;
-        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link });
+        track.whatsappOrder(priced.total);
+        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link, fulfilment: base.fulfilment });
         return;
       }
       if (payment === "cod") {
         const r = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, payment }) });
         const j = await r.json();
         if (!r.ok) throw new Error(j.error || "Could not place order.");
-        finish({ orderId: j.orderId, total: j.priced.total, branch: j.branch, branchPhone: j.branchPhone, payment: "Cash on delivery" });
+        finish({ orderId: j.orderId, total: j.priced.total, branch: j.branch, branchPhone: j.branchPhone, payment: isPickup ? "Pay at pickup" : "Cash on delivery", recorded: !!j.recorded, fulfilment: base.fulfilment });
         return;
       }
       // Online (Razorpay). The final /api/order call is after payment, so it must not
@@ -241,7 +265,7 @@ export function CheckoutForm() {
             });
             const oj = await o.json();
             if (!o.ok) throw new Error(oj.error);
-            finish({ orderId: oj.orderId, total: oj.priced.total, branch: oj.branch, branchPhone: oj.branchPhone, payment: "Paid online" });
+            finish({ orderId: oj.orderId, total: oj.priced.total, branch: oj.branch, branchPhone: oj.branchPhone, payment: "Paid online", recorded: !!oj.recorded, fulfilment: base.fulfilment });
           } catch {
             setBusy(false);
             setServerErr(`Payment received but we could not confirm the order. Please WhatsApp us with payment id ${resp.razorpay_payment_id}.`);
@@ -278,15 +302,64 @@ export function CheckoutForm() {
 
   const ctaLabel = busy
     ? "Please wait…"
-    : payment === "online" ? `Pay ${inr(priced.total)}` : payment === "cod" ? `Place order · ${inr(priced.total)}` : "Order on WhatsApp";
+    : payment === "online" ? `Pay ${inr(priced.total)}` : payment === "cod" ? `${isPickup ? "Reserve for pickup" : "Place order"} · ${inr(priced.total)}` : "Order on WhatsApp";
 
   return (
     <form onSubmit={submit} noValidate className="container-x grid gap-10 py-10 md:grid-cols-[1fr_380px] md:py-16">
       <div>
         <h1 className="h2">Checkout</h1>
 
+        {publicPickups.length > 0 && (
+          <fieldset className="mt-8">
+            <legend className="eyebrow">How would you like to receive it?</legend>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {(["delivery", "pickup"] as const).map((v) => (
+                <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${fulfilment === v ? "border-gold bg-gold/5" : "border-white/15"}`}>
+                  <input
+                    type="radio"
+                    name="fulfilment"
+                    className="h-4 w-4 accent-gold"
+                    checked={fulfilment === v}
+                    onChange={() => {
+                      setFulfilment(v);
+                      if (v === "pickup" && pickupId) track.selectPickup(pickupId);
+                    }}
+                  />
+                  <span>
+                    <span className="block font-medium text-cream">{v === "delivery" ? "Delivery" : "Collect from pickup point"}</span>
+                    <span className="block text-xs text-muted">{v === "delivery" ? "Same-day where we deliver" : "Collect after we confirm it's ready"}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {isPickup && (
+              <div id="f-pickup" className="mt-4 space-y-3">
+                {publicPickups.length > 1 && (
+                  <select className="field" value={pickupId} onChange={(e) => { setPickupId(e.target.value); track.selectPickup(e.target.value); }}>
+                    {publicPickups.map((p) => <option key={p.id} value={p.id}>{p.publicName}{p.area ? ` · ${p.area}` : ""}</option>)}
+                  </select>
+                )}
+                {pickup && (
+                  <div className="rounded-xl border border-gold/30 p-4 text-sm text-cream/85">
+                    <p className="font-serif text-xl text-cream">{pickup.publicName}</p>
+                    {pickup.area && <p className="text-muted">{pickup.area}</p>}
+                    {pickup.addressApproved && pickup.address ? <p className="mt-2">{pickup.address}</p> : <p className="mt-2 text-muted">Exact location is shared on WhatsApp once your order is confirmed.</p>}
+                    <p className="mt-2"><span className="text-muted">Pickup hours:</span> {pickup.hours}</p>
+                    <p className="mt-1"><span className="text-muted">Contact:</span> <a className="text-gold" href={`tel:+91${pickup.phone}`}>+91 {pickup.phone}</a></p>
+                    <p className="mt-1">{pickup.instructions}</p>
+                    {pickup.access === "confirmed-orders-only" && <p className="mt-1 text-muted">Collection of confirmed orders only (no walk-in shopping).</p>}
+                    {pickupDirections(pickup) && <a className="mt-2 inline-block text-gold underline" href={pickupDirections(pickup)!} target="_blank" rel="noopener">Directions</a>}
+                    <p className="mt-3 font-medium text-gold">{PICKUP_WAIT_NOTE}</p>
+                  </div>
+                )}
+                {errors.pickup && <p className="text-sm text-red-300">{errors.pickup}</p>}
+              </div>
+            )}
+          </fieldset>
+        )}
+
         <fieldset className="mt-8">
-          <legend className="eyebrow">Delivery details</legend>
+          <legend className="eyebrow">{isPickup ? "Your details" : "Delivery details"}</legend>
           <div className="mt-4 grid gap-4">
             <Field id="name" label="Full name" error={errors.name}>
               <input id="f-name" className="field" autoComplete="name" value={f.name} onChange={set("name")} />
@@ -297,6 +370,7 @@ export function CheckoutForm() {
                 <input id="f-phone" inputMode="numeric" autoComplete="tel-national" maxLength={10} className="w-full bg-transparent px-3 py-3.5 text-base text-cream outline-none" value={f.phone} onChange={set("phone")} />
               </div>
             </Field>
+            {!isPickup && (<>
             <Field id="address" label="House no., street, area" error={errors.address}>
               <textarea id="f-address" rows={3} className="field" autoComplete="street-address" value={f.address} onChange={set("address")} />
             </Field>
@@ -313,14 +387,17 @@ export function CheckoutForm() {
               <DeliveryCheck compact onChange={setDelivery} />
               {errors.pincode && <p className="mt-1.5 text-sm text-red-300">{errors.pincode}</p>}
             </div>
+            </>)}
           </div>
         </fieldset>
 
         <fieldset className="mt-10">
           <legend className="eyebrow">Payment</legend>
           <div className="mt-4 grid gap-3">
-            {rzpOn && !needsContact && <PayOption v="online" cur={payment} set={setPayment} t="Pay online" d="UPI, cards, net banking via Razorpay" />}
-            {store.settings.codEnabled && storageOn && !needsContact && <PayOption v="cod" cur={payment} set={setPayment} t="Cash on delivery" d={`${inr(store.settings.codFee)} extra handling fee`} />}
+            {rzpOn && !needsContact && !isPickup && <PayOption v="online" cur={payment} set={setPayment} t="Pay online" d="UPI, cards, net banking via Razorpay" />}
+            {isPickup
+              ? storageOn && <PayOption v="cod" cur={payment} set={setPayment} t="Pay at pickup" d="Cash or UPI when you collect" />
+              : store.settings.codEnabled && storageOn && !needsContact && <PayOption v="cod" cur={payment} set={setPayment} t="Cash on delivery" d={`${inr(store.settings.codFee)} extra handling fee`} />}
             <PayOption v="whatsapp" cur={payment} set={setPayment} t="Order on WhatsApp" d="We confirm your order and payment on WhatsApp" />
           </div>
         </fieldset>
@@ -355,18 +432,25 @@ export function CheckoutForm() {
         {couponMsg && <p className={`mt-2 text-xs ${coupon ? "text-gold" : "text-red-300"}`}>{couponMsg}</p>}
         <dl className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-sm">
           <Row k="Subtotal" v={inr(priced.subtotal)} />
-          <Row k="Same-day delivery" v={inr(priced.deliveryFee)} />
-          <Row k="Cold pack" v={inr(priced.coldPackFee)} />
+          {isPickup ? <Row k="Pickup charge" v={inr(priced.pickupFee)} /> : <Row k="Same-day delivery" v={inr(priced.deliveryFee)} />}
+          {(!isPickup || priced.coldPackFee > 0) && <Row k="Cold pack" v={inr(priced.coldPackFee)} />}
           {priced.codFee > 0 && <Row k="COD fee" v={inr(priced.codFee)} />}
           {priced.discount > 0 && <Row k={`Coupon ${coupon}`} v={`−${inr(priced.discount)}`} />}
           <div className="border-t border-white/10 pt-3"><Row k="Total" v={inr(priced.total)} bold /></div>
         </dl>
         <div className="mt-5 rounded-lg border border-gold/30 p-3 text-xs leading-relaxed text-cream/80">
-          <p className="font-medium text-gold">
-            {needsContact ? "Delivery to be confirmed on WhatsApp" : eta.label}
-          </p>
-          {assigned && <p className="mt-1">{assigned.label}: {assigned.branch.name}</p>}
-          <p className="mt-1">Packed with an ice pack. Please refrigerate on arrival.</p>
+          {isPickup ? (
+            <>
+              <p className="font-medium text-gold">{PICKUP_WAIT_NOTE}</p>
+              <p className="mt-1">We&apos;ll confirm on WhatsApp when your order is packed and ready. Please refrigerate it once home.</p>
+            </>
+          ) : (
+            <>
+              <p className="font-medium text-gold">{needsContact ? "Delivery to be confirmed on WhatsApp" : eta.label}</p>
+              {assigned && <p className="mt-1">{assigned.label}: {assigned.branch.name}</p>}
+              <p className="mt-1">Packed with an ice pack. Please refrigerate on arrival.</p>
+            </>
+          )}
         </div>
         {serverErr && <p className="mt-4 text-sm text-red-300" role="alert">{serverErr}</p>}
         <button className="btn-gold mt-6 hidden w-full md:flex" disabled={busy || rzpOn === null}>{ctaLabel}</button>

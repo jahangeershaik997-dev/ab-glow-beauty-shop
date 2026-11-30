@@ -1,5 +1,6 @@
 import type { Product } from "@/data/products";
 import type { Branch } from "@/data/branches";
+import type { PickupPoint } from "@/data/pickup-points";
 
 /** Runtime-editable delivery settings (stored in the Sheet's Settings tab). */
 export type DeliverySettings = {
@@ -28,6 +29,8 @@ export type StoreData = {
   /** Explicit pincode → branch id assignments. */
   coverage: Record<string, string>;
   settings: DeliverySettings;
+  /** Pickup points (separate from branches). Only public-ready ones are offered to customers. */
+  pickupPoints: PickupPoint[];
 };
 
 export type StoreSource = { source: "sheet" | "defaults"; error?: string; revs?: Record<string, number> };

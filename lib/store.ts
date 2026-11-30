@@ -3,6 +3,7 @@ import { unstable_cache, revalidatePath, revalidateTag } from "next/cache";
 import { defaultProducts, type Product, type Category } from "@/data/products";
 import { defaultBranches, type Branch } from "@/data/branches";
 import { defaultCoverage, defaultSettings } from "@/data/delivery";
+import { defaultPickupPoints, type PickupPoint } from "@/data/pickup-points";
 import { callSheet, sheetConfig } from "./sheet";
 import { getSnapshot, refreshCrm } from "./snapshot";
 import type { DeliverySettings, StoreData, StoreSource } from "./types";
@@ -85,13 +86,42 @@ export const defaultStore: StoreData = {
   branches: defaultBranches,
   coverage: defaultCoverage,
   settings: defaultSettings,
+  pickupPoints: defaultPickupPoints,
 };
 
-type Loaded = StoreData & StoreSource & { sections: { products: boolean; branches: boolean; coverage: boolean; settings: boolean } };
+export function normPickup(r: Record<string, unknown>): PickupPoint | null {
+  const id = str(r.id).trim();
+  if (!/^[a-z0-9-]{2,40}$/.test(id)) return null;
+  const yn = (v: unknown) => (v === "yes" || v === "no" ? v : "") as PickupPoint["refrigerated"];
+  return {
+    id,
+    slug: str(r.slug).trim() || id,
+    name: str(r.name),
+    publicName: str(r.publicName),
+    area: str(r.area),
+    pincode: str(r.pincode).replace(/\D/g, ""),
+    address: str(r.address),
+    addressApproved: bool(r.addressApproved),
+    lat: num(r.lat),
+    lng: num(r.lng),
+    coordsVerified: bool(r.coordsVerified),
+    mapsUrl: str(r.mapsUrl),
+    phone: str(r.phone).replace(/\D/g, "").slice(-10),
+    hours: str(r.hours),
+    instructions: str(r.instructions),
+    access: (r.access === "walk-in" || r.access === "confirmed-orders-only" ? r.access : "") as PickupPoint["access"],
+    refrigerated: yn(r.refrigerated),
+    pickupFee: num(r.pickupFee),
+    coldPackOnPickup: yn(r.coldPackOnPickup),
+    status: r.status === "ready" || r.status === "paused" ? r.status : "proposed",
+  };
+}
+
+type Loaded = StoreData & StoreSource & { sections: { products: boolean; branches: boolean; coverage: boolean; settings: boolean; pickupPoints: boolean } };
 
 /** Uncached read straight from the Sheet (admin uses this). */
 export async function loadStoreFresh(): Promise<Loaded> {
-  const none = { products: false, branches: false, coverage: false, settings: false };
+  const none = { products: false, branches: false, coverage: false, settings: false, pickupPoints: false };
   if (!sheetConfig().configured) return { ...defaultStore, source: "defaults", sections: none };
   const r = await callSheet<{
     products: Record<string, unknown>[];
@@ -109,6 +139,7 @@ export type RawStore = {
   branches: Record<string, unknown>[];
   coverage: Record<string, unknown>[];
   settings: Record<string, unknown>;
+  pickupPoints?: Record<string, unknown>[];
   revs: Record<string, number>;
 };
 
@@ -122,6 +153,7 @@ export function storeFromRaw(r: RawStore): Loaded {
     if (/^\d{6}$/.test(pin) && str(c.branchId)) coverage[pin] = str(c.branchId);
   }
   const hasSettings = Object.keys(r.settings || {}).length > 0;
+  const pickups = (r.pickupPoints || []).map(normPickup).filter(Boolean) as PickupPoint[];
   // Coverage counts as managed in the Sheet once it has rows or has ever been saved
   // (an owner may deliberately save an empty list).
   const hasCoverage = (r.coverage || []).length > 0 || (r.revs?.coverage ?? 0) > 0;
@@ -131,16 +163,17 @@ export function storeFromRaw(r: RawStore): Loaded {
     branches: branches.length ? branches : defaultBranches,
     coverage: hasCoverage ? coverage : defaultCoverage,
     settings: hasSettings ? normSettings(r.settings) : defaultSettings,
+    pickupPoints: pickups.length ? pickups : defaultPickupPoints,
     source: "sheet",
     revs: r.revs,
-    sections: { products: products.length > 0, branches: branches.length > 0, coverage: hasCoverage, settings: hasSettings },
+    sections: { products: products.length > 0, branches: branches.length > 0, coverage: hasCoverage, settings: hasSettings, pickupPoints: pickups.length > 0 },
   };
 }
 
 const cached = unstable_cache(
   async () => {
     const s = await loadStoreFresh();
-    return { products: s.products, branches: s.branches, coverage: s.coverage, settings: s.settings, source: s.source, error: s.error };
+    return { products: s.products, branches: s.branches, coverage: s.coverage, settings: s.settings, pickupPoints: s.pickupPoints, source: s.source, error: s.error };
   },
   ["store-v2"],
   { revalidate: 60, tags: [STORE_TAG] },

@@ -8,14 +8,15 @@ import { LeadPopup } from "@/components/LeadPopup";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { Analytics } from "@/components/Analytics";
 import { ClientBoot } from "@/components/ClientBoot";
+import { ConsentBanner } from "@/components/ConsentBanner";
 import { sheetConfig } from "@/lib/sheet";
 
 export const revalidate = 60;
 
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
-  const { products, branches, coverage, settings } = await getStore();
+  const { products, branches, coverage, settings, pickupPoints } = await getStore();
   return (
-    <StoreProvider value={{ products, branches, coverage, settings }}>
+    <StoreProvider value={{ products, branches, coverage, settings, pickupPoints }}>
       <CartProvider>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-gold focus:px-3 focus:py-2 focus:text-ink">
           Skip to content
@@ -29,6 +30,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
         <InstallPrompt />
       </CartProvider>
       <ClientBoot />
+      <ConsentBanner />
       <Analytics />
     </StoreProvider>
   );

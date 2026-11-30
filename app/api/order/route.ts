@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   const v = await validateCheckout(body);
   if ("error" in v) return NextResponse.json({ error: v.error, priceChanged: "priceChanged" in v || undefined }, { status: "priceChanged" in v ? 409 : 400 });
 
-  let paymentLabel = body.payment === "cod" ? "COD" : body.payment === "whatsapp" ? "WhatsApp" : "Online (Razorpay)";
+  let paymentLabel = body.payment === "cod" ? (v.fulfilment === "pickup" ? "Pay at pickup" : "COD") : body.payment === "whatsapp" ? "WhatsApp" : "Online (Razorpay)";
   let paymentId = "";
   let paymentStatus = "Unpaid";
   if (body.payment === "online") {
@@ -52,6 +52,8 @@ export async function POST(req: Request) {
     subtotal: v.priced.subtotal,
     deliveryFee: v.priced.deliveryFee,
     coldPackFee: v.priced.coldPackFee,
+    pickupFee: v.priced.pickupFee,
+    fulfilment: v.fulfilment,
     codFee: v.priced.codFee,
     discount: v.priced.discount,
     total: t,
@@ -61,11 +63,13 @@ export async function POST(req: Request) {
     branch: branch ? branch.name : "To confirm",
     branchId: branch ? branch.id : "",
     // Method + human reason only. Customer coordinates are never stored.
-    assignmentMethod: a.status === "ok" ? a.method : "unassigned",
+    assignmentMethod: v.fulfilment === "pickup" ? "pickup" : a.status === "ok" ? a.method : "unassigned",
     assignmentNote: a.status === "ok" ? a.reason : "reason" in a ? `${a.message} ${a.reason}` : "",
     coupon: v.coupon || "",
     source: utm.utm_source || utm.referrer || "direct",
     utm: JSON.stringify(utm).slice(0, 500),
+    latestUtm: JSON.stringify(body.latestUtm || {}).slice(0, 500),
+    interestedArea: String(body.interestedArea || "").slice(0, 40),
     whatsappConsent: v.customer.whatsappConsent ? "Yes" : "No",
     orderUpdatesConsent: v.customer.whatsappConsent ? "Yes" : "No",
     marketingConsent: v.customer.marketingConsent ? "Yes" : "No",

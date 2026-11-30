@@ -21,6 +21,7 @@ export type Snapshot = {
     branches: Record<string, unknown>[];
     coverage: Record<string, unknown>[];
     settings: Record<string, unknown>;
+    pickupPoints?: Record<string, unknown>[];
     revs: Record<string, number>;
   };
 };

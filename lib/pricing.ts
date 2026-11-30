@@ -1,15 +1,19 @@
 import { site } from "@/config/site";
 import { findProduct, type Product } from "@/data/products";
 import type { DeliverySettings } from "./types";
+import type { PickupPoint } from "@/data/pickup-points";
 
 export type CartLine = { slug: string; qty: number };
 export type PaymentType = "online" | "cod" | "whatsapp";
+export type Fulfilment = "delivery" | "pickup";
 
 export type Priced = {
   lines: { slug: string; name: string; size: string; price: number; qty: number; total: number }[];
   subtotal: number;
   deliveryFee: number;
   coldPackFee: number;
+  /** Pickup charge (pickup orders only; separate from the delivery fee). */
+  pickupFee: number;
   codFee: number;
   discount: number;
   total: number;
@@ -19,7 +23,7 @@ export type Priced = {
 export function priceCart(
   store: { products: Product[]; settings: DeliverySettings },
   cart: CartLine[],
-  opts: { payment: PaymentType; coupon?: string | null },
+  opts: { payment: PaymentType; coupon?: string | null; fulfilment?: Fulfilment; pickup?: PickupPoint | null },
 ): Priced {
   const lines = cart
     .map((l) => {
@@ -32,12 +36,16 @@ export function priceCart(
   const subtotal = lines.reduce((s, l) => s + l.total, 0);
   const has = lines.length > 0;
   const s = store.settings;
-  const deliveryFee = has ? s.deliveryFee : 0;
-  const coldPackFee = has ? s.coldPackFee : 0;
-  const codFee = has && opts.payment === "cod" && s.codEnabled ? s.codFee : 0;
+  const pickup = opts.fulfilment === "pickup" ? opts.pickup || null : null;
+  // Pickup: no delivery fee; its own pickup charge; cold pack only if the owner decided it applies;
+  // no COD handling fee (payment is taken at the counter).
+  const deliveryFee = has && !pickup ? s.deliveryFee : 0;
+  const pickupFee = has && pickup ? pickup.pickupFee ?? 0 : 0;
+  const coldPackFee = has && (!pickup || pickup.coldPackOnPickup === "yes") ? s.coldPackFee : 0;
+  const codFee = has && !pickup && opts.payment === "cod" && s.codEnabled ? s.codFee : 0;
   const couponOk =
     !!opts.coupon && opts.coupon.trim().toUpperCase() === site.coupon.code && subtotal >= site.coupon.minSubtotal;
   const discount = couponOk ? Math.min(site.coupon.amount, subtotal) : 0;
-  const total = subtotal + deliveryFee + coldPackFee + codFee - discount;
-  return { lines, subtotal, deliveryFee, coldPackFee, codFee, discount, total };
+  const total = subtotal + deliveryFee + pickupFee + coldPackFee + codFee - discount;
+  return { lines, subtotal, deliveryFee, coldPackFee, pickupFee, codFee, discount, total };
 }
