@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getProduct, visibleProducts, categories } from "@/data/products";
+import { site } from "@/config/site";
+import { inr } from "@/lib/format";
+import { ProductImage } from "@/components/ProductImage";
+import { AddToCart } from "@/components/AddToCart";
+import { DeliveryCheck } from "@/components/DeliveryCheck";
+import { ProductCard } from "@/components/ProductCard";
+
+export function generateStaticParams() {
+  return visibleProducts.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const p = getProduct((await params).slug);
+  if (!p) return {};
+  return {
+    title: `${p.name} ${p.size}`,
+    description: `${p.name} (${p.size}) by ${site.trademark}. ${p.short}`,
+    alternates: { canonical: `/product/${p.slug}` },
+    openGraph: { title: `${p.name} | ${site.shortName}`, description: p.short, images: p.image ? [p.image] : undefined },
+  };
+}
+
+export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
+  const p = getProduct((await params).slug);
+  if (!p) notFound();
+  const others = visibleProducts.filter((x) => x.slug !== p.slug && x.category === p.category).slice(0, 4);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: p.name,
+    description: p.description,
+    brand: { "@type": "Brand", name: site.trademark },
+    ...(p.price !== null && {
+      offers: {
+        "@type": "Offer",
+        priceCurrency: "INR",
+        price: p.price,
+        availability: p.status === "available" ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
+        url: `${site.url}/product/${p.slug}`,
+      },
+    }),
+  };
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <section className="container-x grid gap-8 pb-10 pt-6 md:grid-cols-2 md:gap-14 md:py-16">
+        <div className="overflow-hidden rounded-2xl md:sticky md:top-24 md:self-start">
+          <ProductImage p={p} priority sizes="(max-width: 768px) 100vw, 50vw" />
+        </div>
+        <div>
+          <nav className="text-xs text-muted" aria-label="Breadcrumb">
+            <Link href="/shop" className="hover:text-gold">Shop</Link> / {categories.find((c) => c.id === p.category)?.label}
+          </nav>
+          <h1 className="mt-3 font-serif text-5xl leading-none">{p.name}</h1>
+          <p className="mt-2 text-sm text-muted">{p.size}{p.badge ? ` · ${p.badge}` : ""}</p>
+          <p className="mt-5 text-3xl font-semibold text-gold">{p.price !== null ? inr(p.price) : "TBA"}</p>
+          <p className="mt-6 leading-relaxed text-cream/80">{p.description}</p>
+          <ul className="mt-5 space-y-2 text-sm text-cream/80">
+            {p.highlights.map((h) => (
+              <li key={h} className="flex gap-3"><span className="mt-2 h-1 w-3 shrink-0 bg-gold" />{h}</li>
+            ))}
+          </ul>
+          <AddToCart p={p} />
+          <div className="mt-8">
+            <DeliveryCheck />
+          </div>
+          <div className="mt-6 rounded-xl border border-white/10 p-5 text-sm text-cream/75">
+            <p className="font-medium text-cream">Storage and use</p>
+            <p className="mt-2">Keep refrigerated. Creams are fresh products and must not be kept warm for more than 7–8 hours, so we deliver the same day with an ice pack. For external use only. Do a patch test before first use.</p>
+          </div>
+        </div>
+      </section>
+      {others.length > 0 && (
+        <section className="container-x pb-28 md:pb-20">
+          <h2 className="font-serif text-3xl">You may also like</h2>
+          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">
+            {others.map((o) => <ProductCard key={o.slug} p={o} />)}
+          </div>
+        </section>
+      )}
+    </>
+  );
+}
