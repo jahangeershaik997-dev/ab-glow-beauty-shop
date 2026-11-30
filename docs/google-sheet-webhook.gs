@@ -1,5 +1,5 @@
 /**
- * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v2
+ * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3 (CRM)
  *
  * Stores orders, leads, the product catalogue, branches, delivery coverage,
  * delivery settings and an audit trail in one Google Sheet. The website talks
@@ -38,6 +38,22 @@ var TABS = {
     "paymentType", "paymentId", "paymentStatus", "branch", "branchId", "assignmentMethod", "assignmentNote",
     "coupon", "source", "utm", "whatsappConsent", "status", "myShare", "ownerShare",
     "notes", "version", "updatedAt",
+    "idempotencyKey", "orderUpdatesConsent", "marketingConsent", "createdBy",
+  ],
+  Staff: ["id", "username", "name", "role", "active", "passwordHash", "passwordVersion", "createdAt", "updatedAt", "version"],
+  Customers: [
+    "phone", "name", "area", "address", "landmark", "pincode", "preferredBranchId",
+    "orderUpdatesConsent", "marketingConsent", "consentUpdatedAt", "source", "notes",
+    "createdAt", "createdBy", "updatedAt", "version",
+  ],
+  Enquiries: [
+    "id", "createdAt", "name", "phone", "source", "sourceRef", "message", "stage", "assignedTo",
+    "nextAction", "nextActionAt", "customerPhone", "branchId", "marketingConsent", "notes",
+    "createdBy", "updatedAt", "version",
+  ],
+  FollowUps: [
+    "id", "dueAt", "assignedTo", "note", "status", "customerPhone", "enquiryId",
+    "createdAt", "createdBy", "doneAt", "updatedAt", "version",
   ],
   Leads: ["dateTime", "createdAt", "phone", "whatsappConsent", "source", "utm", "page", "status"],
   Products: ["slug", "name", "category", "price", "size", "short", "description", "highlights", "image", "status", "badge", "hidden", "updatedAt"],
@@ -49,7 +65,21 @@ var TABS = {
 
 var ORDER_STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Cancelled"];
 var PAYMENT_STATUSES = ["Unpaid", "Paid online", "Collected", "Refunded"];
-var TEXT_COLS = { phone: 1, pincode: 1, orderId: 1, id: 1, slug: 1, branchId: 1, key: 1, value: 1, phones: 1, entityId: 1 };
+var TEXT_COLS = {
+  phone: 1, pincode: 1, orderId: 1, id: 1, slug: 1, branchId: 1, key: 1, value: 1, phones: 1, entityId: 1,
+  customerPhone: 1, enquiryId: 1, username: 1, passwordHash: 1, idempotencyKey: 1, assignedTo: 1, preferredBranchId: 1,
+  sourceRef: 1, createdBy: 1,
+};
+
+/** Fields staff may change through updateRecord, per tab. Anything else is ignored. */
+var EDITABLE = {
+  Staff: ["name", "active", "passwordHash", "passwordVersion"],
+  Customers: ["name", "area", "address", "landmark", "pincode", "preferredBranchId", "orderUpdatesConsent", "marketingConsent", "consentUpdatedAt"],
+  Enquiries: ["name", "phone", "source", "message", "stage", "assignedTo", "nextAction", "nextActionAt", "customerPhone", "branchId", "marketingConsent"],
+  FollowUps: ["dueAt", "assignedTo", "note", "status", "doneAt"],
+};
+var KEYS = { Staff: "id", Customers: "phone", Enquiries: "id", FollowUps: "id" };
+var NOTE_TABS = { Customers: 1, Enquiries: 1 };
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
@@ -184,24 +214,33 @@ function doGet(e) {
   var s = secret_();
   if (s && p.secret !== s) return json_({ ok: false, error: "unauthorised" });
   if (p.action === "couponUsed") return json_(ACTIONS.couponUsed({ phone: p.phone }));
-  return json_({ ok: true, version: 2 });
+  return json_({ ok: true, version: 3 });
 }
 
 var ACTIONS = {
   ping: function () {
     Object.keys(TABS).forEach(sheet_);
-    return { ok: true, version: 2 };
+    return { ok: true, version: 3 };
   },
 
   appendOrder: function (d) {
     var o = d.order || d;
     if (!o.orderId) return { ok: false, error: "orderId required", code: 400 };
-    var exists = readAll_("Orders").some(function (r) { return String(r.orderId) === String(o.orderId); });
-    if (exists) return { ok: false, error: "Duplicate orderId", code: 409 };
+    var rows = readAll_("Orders");
+    // A retried submission (same idempotency key, or same payment id) returns the original order.
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if ((o.idempotencyKey && String(r.idempotencyKey) === String(o.idempotencyKey)) ||
+          (o.paymentId && String(r.paymentId) === String(o.paymentId))) {
+        return { ok: true, duplicate: true, orderId: String(r.orderId), branch: r.branch, total: r.total };
+      }
+      if (String(r.orderId) === String(o.orderId)) return { ok: false, error: "Duplicate orderId", code: 409 };
+    }
     o.version = 1;
     o.updatedAt = now_();
     if (!o.status) o.status = "New";
     append_("Orders", o);
+    upsertCustomerFromOrder_(o);
     return { ok: true, orderId: o.orderId };
   },
 
@@ -210,7 +249,94 @@ var ACTIONS = {
     if (!o.phone) return { ok: false, error: "phone required", code: 400 };
     if (!o.createdAt) o.createdAt = now_();
     append_("Leads", o);
+    // Every genuine website form submission also becomes an enquiry for staff.
+    append_("Enquiries", {
+      id: "ENQ-" + Utilities_id_(), createdAt: o.createdAt, name: "", phone: o.phone, source: "Website",
+      sourceRef: "lead:" + o.createdAt + ":" + o.phone, message: "₹100 first-order offer sign-up (" + (o.page || "website") + ")",
+      stage: "New", assignedTo: "", nextAction: "Send ₹100 code / welcome message", nextActionAt: "",
+      marketingConsent: o.whatsappConsent === "Yes" ? "Yes" : "No", createdBy: "website", updatedAt: now_(), version: 1,
+    });
     return { ok: true };
+  },
+
+  /** One-time: turn Leads rows saved before v3 into enquiries (skips ones already imported). */
+  importLeads: function (d) {
+    var have = {};
+    readAll_("Enquiries").forEach(function (e) { if (e.sourceRef) have[String(e.sourceRef)] = 1; });
+    var n = 0;
+    readAll_("Leads").forEach(function (l) {
+      var when = l.createdAt || l.dateTime;
+      var ref = "lead:" + when + ":" + l.phone;
+      if (!l.phone || have[ref]) return;
+      append_("Enquiries", {
+        id: "ENQ-" + Utilities_id_(), createdAt: when, name: "", phone: l.phone, source: "Website", sourceRef: ref,
+        message: "₹100 first-order offer sign-up", stage: "New", marketingConsent: String(l.whatsappConsent) === "Yes" ? "Yes" : "No",
+        createdBy: d.actor || "import", updatedAt: now_(), version: 1,
+      });
+      have[ref] = 1;
+      n++;
+    });
+    return { ok: true, imported: n };
+  },
+
+  listStaff: function () { return { ok: true, staff: strip_(readAll_("Staff")) }; },
+  listCustomers: function () { return { ok: true, customers: strip_(readAll_("Customers")) }; },
+  listEnquiries: function () { return { ok: true, enquiries: strip_(readAll_("Enquiries")) }; },
+  listFollowUps: function () { return { ok: true, followUps: strip_(readAll_("FollowUps")) }; },
+
+  /** Create a Staff / Customers / Enquiries / FollowUps row. Fails if the key or username exists. */
+  createRecord: function (d) {
+    var tab = d.tab;
+    if (!KEYS[tab]) return { ok: false, error: "Unknown tab", code: 400 };
+    var item = d.item || {};
+    var key = KEYS[tab];
+    if (!item[key]) return { ok: false, error: key + " required", code: 400 };
+    var rows = readAll_(tab);
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][key]) === String(item[key])) return { ok: false, error: "Already exists", code: 409, existing: strip_([rows[i]])[0] };
+      if (tab === "Staff" && String(rows[i].username).toLowerCase() === String(item.username).toLowerCase())
+        return { ok: false, error: "That username is taken", code: 409 };
+    }
+    item.createdAt = item.createdAt || now_();
+    item.updatedAt = now_();
+    item.version = 1;
+    append_(tab, item);
+    audit_(tab, item[key], "created", "", "", d.actor);
+    var out = {}; for (var k in item) if (k !== "passwordHash") out[k] = item[k];
+    return { ok: true, record: out };
+  },
+
+  /** Update with optimistic locking; stale versions are rejected with the current record. */
+  updateRecord: function (d) {
+    var tab = d.tab;
+    if (!KEYS[tab]) return { ok: false, error: "Unknown tab", code: 400 };
+    var key = KEYS[tab];
+    var rows = readAll_(tab);
+    var row = null;
+    for (var i = 0; i < rows.length; i++) if (String(rows[i][key]) === String(d.key)) row = rows[i];
+    if (!row) return { ok: false, error: "Not found", code: 404 };
+    var current = Number(row.version) || 0;
+    var clean = function (r) { var o = {}; for (var k in r) if (k !== "_row" && k !== "passwordHash") o[k] = r[k]; return o; };
+    if (Number(d.expectedVersion) !== current)
+      return { ok: false, conflict: true, code: 409, error: "Someone else changed this since you opened it. Reload to see the latest.", record: clean(row) };
+    var ch = d.changes || {};
+    var allowed = EDITABLE[tab];
+    allowed.forEach(function (f) {
+      if (ch[f] === undefined) return;
+      var before = cellOut_(row[f]), after = cellOut_(ch[f]);
+      if (before === after) return;
+      audit_(tab, d.key, f, f === "passwordHash" ? "(hidden)" : before, f === "passwordHash" ? "(changed)" : after, d.actor);
+      row[f] = ch[f];
+    });
+    if (ch.note && NOTE_TABS[tab]) {
+      var line = "[" + now_().slice(0, 16).replace("T", " ") + " " + (d.actor || "staff") + "] " + String(ch.note);
+      row.notes = row.notes ? String(row.notes) + "\n" + line : line;
+      audit_(tab, d.key, "note", "", String(ch.note), d.actor);
+    }
+    row.version = current + 1;
+    row.updatedAt = now_();
+    writeRow_(tab, row._row, row);
+    return { ok: true, record: clean(row) };
   },
 
   couponUsed: function (d) {
@@ -402,4 +528,47 @@ function cellOut_(v) {
   if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
   if (typeof v === "object") return JSON.stringify(v);
   return String(v);
+}
+
+function Utilities_id_() {
+  var u = typeof Utilities !== "undefined" && Utilities.getUuid ? Utilities.getUuid() : String(Math.random()).slice(2) + String(Date.now());
+  return u.replace(/-/g, "").slice(0, 10).toUpperCase();
+}
+
+/**
+ * Create or update the customer for an order, matched on the 10-digit phone.
+ * Contact details follow the latest order. Order-update consent follows the
+ * latest checkout choice. Marketing consent is only ever switched ON here
+ * (when ticked); switching it off is an explicit staff/customer action.
+ */
+function upsertCustomerFromOrder_(o) {
+  var phone = String(o.phone || "").replace(/\D/g, "").slice(-10);
+  if (phone.length !== 10) return;
+  var rows = readAll_("Customers");
+  var row = null;
+  for (var i = 0; i < rows.length; i++) if (String(rows[i].phone) === phone) row = rows[i];
+  var orderUpd = String(o.orderUpdatesConsent || o.whatsappConsent || "No") === "Yes" ? "Yes" : "No";
+  var mkt = String(o.marketingConsent) === "Yes";
+  if (!row) {
+    append_("Customers", {
+      phone: phone, name: o.customer, area: o.area, address: o.address, landmark: o.landmark, pincode: o.pincode,
+      preferredBranchId: o.branchId || "", orderUpdatesConsent: orderUpd, marketingConsent: mkt ? "Yes" : "No",
+      consentUpdatedAt: now_(), source: "Website order", createdAt: now_(), createdBy: "website", updatedAt: now_(), version: 1,
+    });
+    return;
+  }
+  var before = { name: row.name, address: row.address, orderUpdatesConsent: row.orderUpdatesConsent, marketingConsent: row.marketingConsent };
+  row.name = o.customer || row.name;
+  row.area = o.area || row.area;
+  row.address = o.address || row.address;
+  row.landmark = o.landmark || row.landmark;
+  row.pincode = o.pincode || row.pincode;
+  if (!row.preferredBranchId && o.branchId) row.preferredBranchId = o.branchId;
+  row.orderUpdatesConsent = orderUpd;
+  if (mkt) row.marketingConsent = "Yes";
+  if (before.orderUpdatesConsent !== row.orderUpdatesConsent || before.marketingConsent !== row.marketingConsent) row.consentUpdatedAt = now_();
+  row.version = (Number(row.version) || 0) + 1;
+  row.updatedAt = now_();
+  writeRow_("Customers", row._row, row);
+  audit_("Customers", phone, "order", "", o.orderId, "website");
 }
