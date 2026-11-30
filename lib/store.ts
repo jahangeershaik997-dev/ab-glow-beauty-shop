@@ -1,5 +1,5 @@
 import "server-only";
-import { unstable_cache, revalidateTag } from "next/cache";
+import { unstable_cache, revalidatePath, revalidateTag } from "next/cache";
 import { defaultProducts, type Product, type Category } from "@/data/products";
 import { defaultBranches, type Branch } from "@/data/branches";
 import { defaultCoverage, defaultSettings } from "@/data/delivery";
@@ -141,6 +141,8 @@ export async function getStore(): Promise<StoreData & StoreSource> {
   }
 }
 
+/** After an admin save: drop cached store data and every rendered storefront page. */
 export function refreshStore() {
   revalidateTag(STORE_TAG);
+  revalidatePath("/", "layout");
 }

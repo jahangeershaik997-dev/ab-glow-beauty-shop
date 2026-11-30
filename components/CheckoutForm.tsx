@@ -39,6 +39,7 @@ export function CheckoutForm() {
   const { lines, ready, clear } = useCart();
   const store = useStore();
   const [rzpOn, setRzpOn] = useState<boolean | null>(null);
+  const [storageOn, setStorageOn] = useState(true);
   const [payment, setPayment] = useState<PaymentType>("online");
   const [f, setF] = useState({ name: "", phone: "", address: "", landmark: "", area: "" });
   const [consent, setConsent] = useState(true);
@@ -54,7 +55,8 @@ export function CheckoutForm() {
   useEffect(() => {
     fetch("/api/config").then((r) => r.json()).then((j) => {
       setRzpOn(!!j.razorpay);
-      if (!j.razorpay) setPayment("whatsapp");
+      setStorageOn(!!j.storage);
+      if (!j.razorpay) setPayment(j.storage && store.settings.codEnabled ? "cod" : "whatsapp");
     }).catch(() => { setRzpOn(false); setPayment("whatsapp"); });
     const saved = getLS<{ name: string; phone: string; address: string; landmark: string; area: string } | null>("ab_customer", null);
     if (saved) setF(saved);
@@ -149,6 +151,7 @@ export function CheckoutForm() {
       coords: delivery.mode === "location" ? delivery.coords : null,
       branchId: assigned?.branch.id,
       utm: getUtm(),
+      expectedTotal: priced.total,
     };
     const branchName = assigned ? assigned.branch.name : "To confirm";
     setBusy(true);
@@ -159,14 +162,16 @@ export function CheckoutForm() {
         // Record the order (best effort), then open WhatsApp prefilled.
         let orderId = makeOrderId();
         let branchLabel = branchName;
+        let priceChanged = "";
         try {
           const r = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, payment }) });
           const j = await r.json();
           if (j.ok) {
             orderId = j.orderId;
             branchLabel = j.branch || "To confirm";
-          }
-        } catch { /* still allow WhatsApp ordering */ }
+          } else if (j.priceChanged) priceChanged = j.error;
+        } catch { /* still allow WhatsApp ordering if our server is unreachable */ }
+        if (priceChanged) throw new Error(priceChanged);
         const text = whatsappOrderText({ orderId, customer, priced, branchName: branchLabel, payment: "To confirm on WhatsApp", coupon });
         const link = waLink(text);
         if (waWin) waWin.location.href = link;
@@ -180,7 +185,8 @@ export function CheckoutForm() {
         finish({ orderId: j.orderId, total: j.priced.total, branch: j.branch, branchPhone: j.branchPhone, payment: "Cash on delivery" });
         return;
       }
-      // Online (Razorpay)
+      // Online (Razorpay). The final /api/order call is after payment, so it must not
+      // re-check the shown total (the amount was already fixed by /api/razorpay/order).
       const r = await fetch("/api/razorpay/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, payment }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Could not start payment.");
@@ -202,6 +208,7 @@ export function CheckoutForm() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 ...base,
+                expectedTotal: undefined,
                 payment,
                 razorpay: { order_id: resp.razorpay_order_id, payment_id: resp.razorpay_payment_id, signature: resp.razorpay_signature },
               }),
@@ -222,6 +229,13 @@ export function CheckoutForm() {
       rzp.open();
     } catch (err) {
       waWin?.close();
+      if (err instanceof Error && /Prices or fees were updated/.test(err.message)) {
+        // Reload so the page shows the server's current prices.
+        setServerErr(err.message + " Refreshing…");
+        setTimeout(() => router.refresh(), 1500);
+        setBusy(false);
+        return;
+      }
       setBusy(false);
       setServerErr(err instanceof Error ? err.message : "Something went wrong.");
     }
@@ -280,7 +294,7 @@ export function CheckoutForm() {
           <legend className="eyebrow">Payment</legend>
           <div className="mt-4 grid gap-3">
             {rzpOn && !needsContact && <PayOption v="online" cur={payment} set={setPayment} t="Pay online" d="UPI, cards, net banking via Razorpay" />}
-            {store.settings.codEnabled && !needsContact && <PayOption v="cod" cur={payment} set={setPayment} t="Cash on delivery" d={`${inr(store.settings.codFee)} extra handling fee`} />}
+            {store.settings.codEnabled && storageOn && !needsContact && <PayOption v="cod" cur={payment} set={setPayment} t="Cash on delivery" d={`${inr(store.settings.codFee)} extra handling fee`} />}
             <PayOption v="whatsapp" cur={payment} set={setPayment} t="Order on WhatsApp" d="We confirm your order and payment on WhatsApp" />
           </div>
         </fieldset>

@@ -18,6 +18,8 @@ export type CheckoutInput = {
   /** Ignored except for logging a mismatch; never trusted. */
   branchId?: string;
   utm?: Record<string, string>;
+  /** Total the customer was shown. If prices changed since, the order is refused. */
+  expectedTotal?: number;
 };
 
 const clip = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
@@ -62,6 +64,12 @@ export async function validateCheckout(input: CheckoutInput) {
   const priced = priceCart(store, input.cart || [], { payment: input.payment, coupon });
   if (priced.lines.length === 0) return { error: "Your cart is empty." };
   if (coupon && priced.discount === 0) coupon = null;
+  if (typeof input.expectedTotal === "number" && input.expectedTotal !== priced.total)
+    return {
+      error: `Prices or fees were updated. Your new total is ₹${priced.total.toLocaleString("en-IN")}. Please review and place the order again.`,
+      priceChanged: true as const,
+      priced,
+    };
 
   return {
     ok: true as const,

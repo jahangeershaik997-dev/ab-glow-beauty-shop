@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   if (!body) return NextResponse.json({ error: "Bad request" }, { status: 400 });
 
   const v = await validateCheckout(body);
-  if ("error" in v) return NextResponse.json({ error: v.error }, { status: 400 });
+  if ("error" in v) return NextResponse.json({ error: v.error, priceChanged: "priceChanged" in v || undefined }, { status: "priceChanged" in v ? 409 : 400 });
 
   let paymentLabel = body.payment === "cod" ? "COD" : body.payment === "whatsapp" ? "WhatsApp" : "Online (Razorpay)";
   let paymentId = "";

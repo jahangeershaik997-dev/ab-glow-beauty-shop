@@ -8,7 +8,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as CheckoutInput | null;
   if (!body) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const v = await validateCheckout({ ...body, payment: "online" });
-  if ("error" in v) return NextResponse.json({ error: v.error }, { status: 400 });
+  if ("error" in v) return NextResponse.json({ error: v.error, priceChanged: "priceChanged" in v || undefined }, { status: "priceChanged" in v ? 409 : 400 });
   if (!v.branch) return NextResponse.json({ error: "Delivery to this pincode needs confirmation first." }, { status: 400 });
 
   const rzp = new Razorpay({
