@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   if (name.length < 2) return jsonNoStore({ error: "Enter the staff member's name." }, 400);
   const store = await loadStoreFresh();
   const branchId = String(b?.branchId || "");
-  if (!store.branches.some((x) => x.id === branchId && x.active)) return jsonNoStore({ error: "Choose the branch this login belongs to." }, 400);
+  if (!(store.branches.some((x) => x.id === branchId && x.active) || store.pickupPoints.some((x) => x.id === branchId))) return jsonNoStore({ error: "Choose the branch this login belongs to." }, 400);
   const pwErr = passwordProblem(String(b?.password || ""));
   if (pwErr) return jsonNoStore({ error: pwErr }, 400);
   const staff = await fetchStaff();

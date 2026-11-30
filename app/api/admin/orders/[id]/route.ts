@@ -1,6 +1,6 @@
 import { requireStaff } from "@/lib/admin-guard";
 import { jsonNoStore, sheetFailure, storageMissing } from "@/lib/admin-api";
-import { ORDER_STATUSES, PAYMENT_STATUSES, fetchOrders, normalizeOrder } from "@/lib/admin-data";
+import { PAYMENT_STATUSES, fetchOrders, normalizeOrder, statusesFor } from "@/lib/admin-data";
 import { eligibleBranches, zoneForPincode } from "@/lib/delivery";
 import { callSheet } from "@/lib/sheet";
 import { loadStoreFresh } from "@/lib/store";
@@ -40,12 +40,25 @@ export async function PATCH(req: Request, { params }: Ctx) {
     branchId?: string;
     reason?: string;
     note?: string;
+    /** Required to set "Ready for pickup": staff confirm stock, packing and refrigeration. */
+    readyConfirmed?: boolean;
   } | null;
   if (!b || !Number.isInteger(b.expectedVersion)) return jsonNoStore({ error: "Reload the order and try again." }, 400);
 
   const changes: Record<string, unknown> = {};
+  // Load the order once to check its fulfilment method and (for branch logins) scope.
+  const all = await fetchOrders();
+  if (!all.ok) return jsonNoStore({ error: `Not saved: ${all.error}` }, 502);
+  const current = all.orders.find((o) => o.orderId === id);
+  if (!current || !canSeeOrder(current, scopeOf(g.session))) return jsonNoStore({ error: "Order not found." }, 404);
   if (b.status !== undefined) {
-    if (!(ORDER_STATUSES as readonly string[]).includes(b.status)) return jsonNoStore({ error: "Invalid status." }, 400);
+    if (!statusesFor(current.fulfilment).includes(b.status))
+      return jsonNoStore({ error: `"${b.status}" is not a step for a ${current.fulfilment} order.` }, 400);
+    if (b.status === "Ready for pickup" && b.status !== current.status) {
+      if (b.readyConfirmed !== true)
+        return jsonNoStore({ error: "Confirm the order is in stock, packed and refrigerated at the pickup point before marking it ready." }, 400);
+      changes.note = [changes.note, "Readiness confirmed: in stock, packed and refrigerated at the pickup point."].filter(Boolean).join(" ");
+    }
     changes.status = b.status;
   }
   if (b.paymentStatus !== undefined) {
@@ -54,16 +67,12 @@ export async function PATCH(req: Request, { params }: Ctx) {
   }
   if (b.note !== undefined) {
     const note = String(b.note).trim().slice(0, 500);
-    if (note) changes.note = note;
+    if (note) changes.note = [note, changes.note].filter(Boolean).join(" ");
   }
-  // Branch logins may only touch their own branch's orders.
-  if (g.session.role !== "owner") {
-    const all = await fetchOrders();
-    if (!all.ok) return jsonNoStore({ error: `Not saved: ${all.error}` }, 502);
-    const mine = all.orders.find((o) => o.orderId === id);
-    if (!mine || !canSeeOrder(mine, scopeOf(g.session))) return jsonNoStore({ error: "Order not found." }, 404);
-    if (b.branchId !== undefined) return jsonNoStore({ error: "Only the owner can move an order to another branch." }, 403);
-  }
+  // Branch logins may not move orders; pickup orders stay at their pickup point.
+  if (g.session.role !== "owner" && b.branchId !== undefined) return jsonNoStore({ error: "Only the owner can move an order to another branch." }, 403);
+  if (current.fulfilment === "pickup" && b.branchId !== undefined)
+    return jsonNoStore({ error: "Pickup orders stay at their pickup point. Cancel and re-place as delivery if needed." }, 400);
   if (b.branchId !== undefined) {
     const [store, orders] = await Promise.all([loadStoreFresh(), fetchOrders()]);
     if (store.error || !orders.ok) return jsonNoStore({ error: "Not saved: could not load current data to validate the branch." }, 502);

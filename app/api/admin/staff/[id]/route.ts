@@ -30,7 +30,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (b.active !== undefined) changes.active = !!b.active;
   if (b.branchId !== undefined) {
     const store = await loadStoreFresh();
-    if (!store.branches.some((x) => x.id === b.branchId && x.active)) return jsonNoStore({ error: "Choose an active branch." }, 400);
+    if (!(store.branches.some((x) => x.id === b.branchId && x.active) || store.pickupPoints.some((x) => x.id === b.branchId))) return jsonNoStore({ error: "Choose an active branch." }, 400);
     changes.branchId = b.branchId;
   }
   if (b.password !== undefined) {

@@ -5,8 +5,32 @@ import type { OrderRecord } from "@/lib/admin-data";
 import { inr } from "@/lib/format";
 import { useAdminApi } from "./AdminContext";
 import { Badge, Card, inputCls, labelCls, statusTone } from "./ui";
+import { WhatsAppCompose } from "./WhatsAppCompose";
 
-const STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Cancelled"];
+const DELIVERY_STEPS = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Cancelled"];
+const PICKUP_STEPS = ["New", "Accepted", "Packed", "Ready for pickup", "Collected", "Cancelled"];
+
+export type PickupInfo = { publicName: string; hours: string; instructions: string; phone: string; address: string; addressApproved: boolean; directions: string | null };
+
+/** Prepared WhatsApp updates. Staff review and press send themselves. */
+function templates(o: OrderRecord, pickup: PickupInfo | null): { key: string; label: string; text: string }[] {
+  const first = (o.customer || "").split(" ")[0];
+  const hi = `Hi ${first || "there"}, this is AB Glow.`;
+  const list = [{ key: "accepted", label: "Order confirmed", text: `${hi} Your order ${o.orderId} is confirmed. We'll update you when it's ${o.fulfilment === "pickup" ? "ready for pickup" : "on the way"}.` }];
+  if (o.fulfilment === "pickup" && pickup) {
+    const where = pickup.addressApproved && pickup.address ? pickup.address : "the pickup location (we'll share the exact spot here)";
+    list.push({
+      key: "ready",
+      label: "Ready for pickup",
+      text: `${hi} Your order ${o.orderId} is packed and ready to collect from ${pickup.publicName}, ${where}.\nPickup hours: ${pickup.hours}\n${pickup.instructions}${pickup.directions ? `\nDirections: ${pickup.directions}` : ""}\nPlease bring your order number. Total to pay: ₹${o.total.toLocaleString("en-IN")}${o.paymentStatus === "Paid online" ? " (already paid)" : ""}.`,
+    });
+    list.push({ key: "collected", label: "Thanks for collecting", text: `${hi} Thank you for collecting order ${o.orderId}. Please keep the cream refrigerated.` });
+  } else {
+    list.push({ key: "dispatched", label: "Out for delivery", text: `${hi} Your order ${o.orderId} is on the way, packed with an ice pack.` });
+    list.push({ key: "delivered", label: "Delivered", text: `${hi} Your order ${o.orderId} has been delivered. Please refrigerate the cream. Thank you!` });
+  }
+  return list;
+}
 const PAYMENTS = ["Unpaid", "Paid online", "Collected", "Refunded"];
 
 type Audit = Record<string, string>;
@@ -16,7 +40,9 @@ export function OrderEditor({
   branchOptions,
   audit: initialAudit,
   auditError,
+  pickup = null,
 }: {
+  pickup?: PickupInfo | null;
   initial: OrderRecord;
   branchOptions: { id: string; name: string }[];
   audit: Audit[];
@@ -28,6 +54,10 @@ export function OrderEditor({
   const [msg, setMsg] = useState<{ tone: "ok" | "err" | "conflict"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  const [readyOk, setReadyOk] = useState(false);
+  const [tpl, setTpl] = useState("");
+  const steps = o.fulfilment === "pickup" ? PICKUP_STEPS : DELIVERY_STEPS;
+  const tpls = templates(o, pickup);
   const [branchId, setBranchId] = useState(o.branchId);
   const [reason, setReason] = useState("");
   const [conflict, setConflict] = useState<OrderRecord | null>(null);
@@ -122,6 +152,7 @@ export function OrderEditor({
             {[
               ["Subtotal", o.subtotal],
               ["Delivery fee", o.deliveryFee],
+              ...(o.fulfilment === "pickup" ? [["Pickup charge", o.pickupFee]] : []),
               ["Cold pack", o.coldPackFee],
               ["COD fee", o.codFee],
               ["Discount" + (o.coupon ? ` (${o.coupon})` : ""), -o.discount],
@@ -154,10 +185,33 @@ export function OrderEditor({
 
       <div className="space-y-4">
         <Card>
-          <label className={labelCls} htmlFor="st">Order status</label>
-          <select id="st" className={`${inputCls} mt-1`} value={o.status} disabled={busy} onChange={(e) => save({ status: e.target.value }, `status → ${e.target.value}`)}>
-            {STATUSES.map((s) => <option key={s}>{s}</option>)}
+          <p className={labelCls}>Fulfilment</p>
+          <p className="mt-1 text-sm">{o.fulfilment === "pickup" ? `Collect from ${o.branch}` : `Delivery${o.branch ? ` from ${o.branch}` : ""}`}</p>
+          <label className={`${labelCls} mt-4`} htmlFor="st">{o.fulfilment === "pickup" ? "Pickup status" : "Delivery status"}</label>
+          <select
+            id="st"
+            className={`${inputCls} mt-1`}
+            value={o.status}
+            disabled={busy}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === "Ready for pickup" && !readyOk) {
+                setMsg({ tone: "err", text: "Tick the readiness confirmation below first." });
+                e.target.value = o.status;
+                return;
+              }
+              save({ status: v, ...(v === "Ready for pickup" ? { readyConfirmed: true } : {}) }, `status → ${v}`);
+            }}
+          >
+            {steps.map((s) => <option key={s}>{s}</option>)}
+            {!steps.includes(o.status) && <option>{o.status}</option>}
           </select>
+          {o.fulfilment === "pickup" && o.status !== "Ready for pickup" && o.status !== "Collected" && o.status !== "Cancelled" && (
+            <label className="mt-3 flex items-start gap-2 text-xs text-cream/85">
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-gold" checked={readyOk} onChange={(e) => setReadyOk(e.target.checked)} />
+              I confirm this order is in stock, packed and in the fridge at the pickup point. (Needed before &ldquo;Ready for pickup&rdquo;.)
+            </label>
+          )}
           <label className={`${labelCls} mt-4`} htmlFor="ps">Payment status</label>
           <select id="ps" className={`${inputCls} mt-1`} value={o.paymentStatus} disabled={busy} onChange={(e) => save({ paymentStatus: e.target.value }, `payment → ${e.target.value}`)}>
             {PAYMENTS.map((s) => <option key={s}>{s}</option>)}
@@ -193,6 +247,24 @@ export function OrderEditor({
           ) : (
             <p className="mt-2 text-xs text-muted">Only the owner can move an order to another branch.</p>
           )}
+        </Card>
+
+        <Card>
+          <p className={labelCls}>Message the customer</p>
+          <select className={`${inputCls} mt-2`} value={tpl} onChange={(e) => setTpl(e.target.value)}>
+            <option value="">Choose a prepared message</option>
+            {tpls.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+          </select>
+          {tpl && (
+            <div className="mt-2" key={tpl}>
+              <WhatsAppCompose
+                phone={o.phone}
+                initial={tpls.find((t) => t.key === tpl)!.text}
+                consentNote={o.whatsappConsent ? undefined : "This customer did not tick WhatsApp order updates. Message only if needed for this order."}
+              />
+            </div>
+          )}
+          <p className="mt-2 text-xs text-muted">Opens WhatsApp with the message filled in. Nothing is sent automatically.</p>
         </Card>
 
         <Card>

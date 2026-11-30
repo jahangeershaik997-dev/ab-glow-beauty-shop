@@ -7,8 +7,14 @@ import { getSnapshot } from "./snapshot";
 import { cityBounds, inCity, isValidCoords, zoneForPincode, type City } from "./delivery";
 import type { DeliverySettings, StoreData } from "./types";
 
-export const ORDER_STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Cancelled"] as const;
-export const PENDING_STATUSES = ["New", "Accepted", "Packed", "Dispatched"];
+export const ORDER_STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Ready for pickup", "Collected", "Cancelled"] as const;
+/** Status steps per fulfilment method. Payment status is tracked separately. */
+export const DELIVERY_STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Cancelled"] as const;
+export const PICKUP_STATUSES = ["New", "Accepted", "Packed", "Ready for pickup", "Collected", "Cancelled"] as const;
+export const statusesFor = (fulfilment: string): readonly string[] => (fulfilment === "pickup" ? PICKUP_STATUSES : DELIVERY_STATUSES);
+export const PENDING_STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Ready for pickup"];
+/** Handed over to the customer (delivered or collected). */
+export const DONE_STATUSES = ["Delivered", "Collected"];
 export const PAYMENT_STATUSES = ["Unpaid", "Paid online", "Collected", "Refunded"] as const;
 /** Money counts as collected only when explicitly recorded as such. */
 export const COLLECTED_PAYMENT = ["Paid online", "Collected"];
@@ -28,6 +34,11 @@ export type OrderRecord = {
   subtotal: number;
   deliveryFee: number;
   coldPackFee: number;
+  pickupFee: number;
+  /** "delivery" or "pickup" (orders saved before pickup existed are delivery). */
+  fulfilment: "delivery" | "pickup";
+  latestUtm: string;
+  interestedArea: string;
   codFee: number;
   discount: number;
   total: number;
@@ -102,6 +113,10 @@ export function normalizeOrder(r: Record<string, unknown>): OrderRecord {
     subtotal: n(r.subtotal),
     deliveryFee: n(r.deliveryFee),
     coldPackFee: n(r.coldPackFee),
+    pickupFee: n(r.pickupFee),
+    fulfilment: s(r.fulfilment) === "pickup" ? "pickup" : "delivery",
+    latestUtm: s(r.latestUtm),
+    interestedArea: s(r.interestedArea),
     codFee: n(r.codFee),
     discount: n(r.discount),
     total: n(r.total),
@@ -199,6 +214,11 @@ export function summarize(orders: OrderRecord[]) {
     collectedCount: collected.length,
     pending: orders.filter((o) => PENDING_STATUSES.includes(o.status)).length,
     delivered: orders.filter((o) => o.status === "Delivered").length,
+    collected: orders.filter((o) => o.status === "Collected").length,
+    pickupCount: live.filter((o) => o.fulfilment === "pickup").length,
+    pickupValue: sum(live.filter((o) => o.fulfilment === "pickup"), "total"),
+    deliveryCount: live.filter((o) => o.fulfilment !== "pickup").length,
+    deliveryValue: sum(live.filter((o) => o.fulfilment !== "pickup"), "total"),
     cancelled: orders.length - live.length,
     myShare: sum(live, "myShare"),
     ownerShare: sum(live, "ownerShare"),

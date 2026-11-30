@@ -23,7 +23,7 @@ export default async function StaffPage() {
         <p><strong>{OWNER_NAME}</strong> · username <code className="text-gold">{OWNER_USERNAME}</code> · Owner</p>
         <p className="mt-1 text-xs text-muted">The owner password is the ADMIN_PASSWORD setting in Vercel. Change it there.</p>
       </Card>
-      <StaffManager initial={staff.map(publicStaff)} branches={store.branches.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name }))} />
+      <StaffManager initial={staff.map(publicStaff)} branches={[...store.branches.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name })), ...store.pickupPoints.map((p) => ({ id: p.id, name: `${p.publicName || p.name} (pickup point)` }))]} />
     </>
   );
 }
