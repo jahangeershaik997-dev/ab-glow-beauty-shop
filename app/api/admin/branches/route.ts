@@ -20,7 +20,7 @@ export async function PUT(req: Request) {
     ids.add(v.value.id);
     valid.push(branchRow(v.value));
   }
-  const r = await callSheet<{ rev: number }>("saveBranches", { items: valid, expectedRev: Number(body.expectedRev) || 0, actor: "owner" });
+  const r = await callSheet<{ rev: number }>("saveBranches", { items: valid, expectedRev: Number(body.expectedRev) || 0, actor: g.session.name });
   const fail = sheetFailure(r);
   if (fail) return fail;
   refreshStore();

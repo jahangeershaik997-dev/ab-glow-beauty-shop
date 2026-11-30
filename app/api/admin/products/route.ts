@@ -20,7 +20,7 @@ export async function PUT(req: Request) {
     slugs.add(v.value.slug);
     valid.push(productRow(v.value));
   }
-  const r = await callSheet<{ rev: number }>("saveProducts", { items: valid, expectedRev: Number(body.expectedRev) || 0, actor: "owner" });
+  const r = await callSheet<{ rev: number }>("saveProducts", { items: valid, expectedRev: Number(body.expectedRev) || 0, actor: g.session.name });
   const fail = sheetFailure(r);
   if (fail) return fail;
   refreshStore();

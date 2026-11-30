@@ -16,7 +16,7 @@ export async function PUT(req: Request) {
   if (store.error) return jsonNoStore({ error: `Not saved: could not read current data (${store.error}).` }, 502);
   const v = validateCoverage(body.items, store);
   if (!v.ok) return jsonNoStore({ error: v.error }, 400);
-  const r = await callSheet<{ rev: number }>("saveCoverage", { items: v.value, expectedRev: Number(body.expectedRev) || 0, actor: "owner" });
+  const r = await callSheet<{ rev: number }>("saveCoverage", { items: v.value, expectedRev: Number(body.expectedRev) || 0, actor: g.session.name });
   const fail = sheetFailure(r);
   if (fail) return fail;
   refreshStore();

@@ -1,9 +1,9 @@
-import { requireAdmin } from "@/lib/admin-guard";
+import { requireStaff } from "@/lib/admin-guard";
 import { jsonNoStore, storageMissing } from "@/lib/admin-api";
 import { fetchOrders, filterOrders } from "@/lib/admin-data";
 
 export async function GET(req: Request) {
-  const g = await requireAdmin(req);
+  const g = await requireStaff(req);
   if ("error" in g) return g.error;
   const miss = storageMissing();
   if (miss) return miss;

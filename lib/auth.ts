@@ -12,7 +12,9 @@
 export const SESSION_TTL_S = 12 * 60 * 60;
 export const COOKIE_NAME = process.env.NODE_ENV === "production" ? "__Host-ab_admin" : "ab_admin";
 
-export type Session = { iat: number; exp: number; csrf: string; sid: string };
+export type Role = "owner" | "operator";
+/** uid "owner" = the env-configured owner; otherwise a Staff id from the Sheet. pv = password version. */
+export type Session = { iat: number; exp: number; csrf: string; sid: string; uid: string; role: Role; name: string; pv: number };
 
 const enc = new TextEncoder();
 
@@ -60,9 +62,9 @@ export async function checkPassword(input: string) {
   return safeEqual(input, pw);
 }
 
-export async function createSession(): Promise<{ token: string; session: Session }> {
+export async function createSession(user: { uid: string; role: Role; name: string; pv: number }): Promise<{ token: string; session: Session }> {
   const now = Math.floor(Date.now() / 1000);
-  const session: Session = { iat: now, exp: now + SESSION_TTL_S, csrf: randomToken(), sid: randomToken(12) };
+  const session: Session = { iat: now, exp: now + SESSION_TTL_S, csrf: randomToken(), sid: randomToken(12), ...user };
   const body = b64url(enc.encode(JSON.stringify(session)));
   const sig = b64url(await hmac(body, process.env.ADMIN_SESSION_SECRET || ""));
   return { token: `${body}.${sig}`, session };
@@ -77,7 +79,7 @@ export async function verifySession(token: string | undefined | null): Promise<S
   if (!(await safeEqual(sig, expected))) return null;
   try {
     const s = JSON.parse(new TextDecoder().decode(fromB64url(body))) as Session;
-    if (!s.exp || s.exp < Math.floor(Date.now() / 1000) || !s.csrf) return null;
+    if (!s.exp || s.exp < Math.floor(Date.now() / 1000) || !s.csrf || !s.uid || (s.role !== "owner" && s.role !== "operator")) return null;
     return s;
   } catch {
     return null;

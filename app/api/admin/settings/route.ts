@@ -13,7 +13,7 @@ export async function PUT(req: Request) {
   if (!body?.values) return jsonNoStore({ error: "No settings sent." }, 400);
   const v = validateSettings(body.values);
   if (!v.ok) return jsonNoStore({ error: v.error }, 400);
-  const r = await callSheet<{ rev: number }>("saveSettings", { values: v.value, expectedRev: Number(body.expectedRev) || 0, actor: "owner" });
+  const r = await callSheet<{ rev: number }>("saveSettings", { values: v.value, expectedRev: Number(body.expectedRev) || 0, actor: g.session.name });
   const fail = sheetFailure(r);
   if (fail) return fail;
   refreshStore();

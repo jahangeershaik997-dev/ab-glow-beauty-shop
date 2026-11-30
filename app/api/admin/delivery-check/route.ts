@@ -1,11 +1,11 @@
-import { requireAdmin } from "@/lib/admin-guard";
+import { requireStaff } from "@/lib/admin-guard";
 import { jsonNoStore } from "@/lib/admin-api";
 import { compareByLocation, parseCoords, resolveDelivery } from "@/lib/delivery";
 import { loadStoreFresh } from "@/lib/store";
 
 /** Admin tool: what would the storefront assign, and why? */
 export async function POST(req: Request) {
-  const g = await requireAdmin(req);
+  const g = await requireStaff(req);
   if ("error" in g) return g.error;
   const b = (await req.json().catch(() => ({}))) as { pincode?: string; location?: string };
   const store = await loadStoreFresh();

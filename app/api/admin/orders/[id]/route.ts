@@ -1,4 +1,4 @@
-import { requireAdmin } from "@/lib/admin-guard";
+import { requireStaff } from "@/lib/admin-guard";
 import { jsonNoStore, sheetFailure, storageMissing } from "@/lib/admin-api";
 import { ORDER_STATUSES, PAYMENT_STATUSES, fetchOrders, normalizeOrder } from "@/lib/admin-data";
 import { eligibleBranches, zoneForPincode } from "@/lib/delivery";
@@ -8,7 +8,7 @@ import { loadStoreFresh } from "@/lib/store";
 type Ctx = { params: Promise<{ id: string }> };
 
 export async function GET(req: Request, { params }: Ctx) {
-  const g = await requireAdmin(req);
+  const g = await requireStaff(req);
   if ("error" in g) return g.error;
   const miss = storageMissing();
   if (miss) return miss;
@@ -25,7 +25,7 @@ export async function GET(req: Request, { params }: Ctx) {
  * The client must send the version it last loaded; the Sheet rejects stale edits.
  */
 export async function PATCH(req: Request, { params }: Ctx) {
-  const g = await requireAdmin(req);
+  const g = await requireStaff(req);
   if ("error" in g) return g.error;
   const miss = storageMissing();
   if (miss) return miss;
@@ -76,7 +76,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     orderId: id,
     expectedVersion: b.expectedVersion,
     changes,
-    actor: "owner",
+    actor: g.session.name,
   });
   if (!r.ok && r.conflict) {
     const cur = (r as Record<string, unknown>).order as Record<string, unknown> | undefined;
