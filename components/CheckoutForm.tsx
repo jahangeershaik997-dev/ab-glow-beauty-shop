@@ -1,0 +1,330 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { site } from "@/config/site";
+import { deliveryEta } from "@/lib/delivery";
+import { inr, isValidIndianPhone, normalizePhone } from "@/lib/format";
+import { priceCart, type PaymentType } from "@/lib/pricing";
+import { whatsappOrderText, waLink, makeOrderId, type Customer } from "@/lib/order";
+import { getLS, getUtm, setLS } from "@/lib/storage";
+import { track } from "@/lib/analytics";
+import { useCart } from "./CartProvider";
+import { DeliveryCheck, type DeliveryState } from "./DeliveryCheck";
+import { Row } from "./CartView";
+
+declare global {
+  interface Window {
+    Razorpay?: new (o: Record<string, unknown>) => { open: () => void; on: (e: string, cb: (r: unknown) => void) => void };
+  }
+}
+
+const USED_KEY = "ab_coupon_used";
+
+function loadRazorpay() {
+  return new Promise<boolean>((res) => {
+    if (window.Razorpay) return res(true);
+    const s = document.createElement("script");
+    s.src = "https://checkout.razorpay.com/v1/checkout.js";
+    s.onload = () => res(true);
+    s.onerror = () => res(false);
+    document.body.appendChild(s);
+  });
+}
+
+export function CheckoutForm() {
+  const router = useRouter();
+  const { lines, ready, clear } = useCart();
+  const [rzpOn, setRzpOn] = useState<boolean | null>(null);
+  const [payment, setPayment] = useState<PaymentType>("online");
+  const [f, setF] = useState({ name: "", phone: "", address: "", landmark: "", area: "" });
+  const [consent, setConsent] = useState(true);
+  const [delivery, setDelivery] = useState<DeliveryState>({ pincode: "", result: null, coords: null });
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<string | null>(null);
+  const [couponMsg, setCouponMsg] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const [serverErr, setServerErr] = useState("");
+  const began = useRef(false);
+
+  useEffect(() => {
+    fetch("/api/config").then((r) => r.json()).then((j) => {
+      setRzpOn(!!j.razorpay);
+      if (!j.razorpay) setPayment("whatsapp");
+    }).catch(() => { setRzpOn(false); setPayment("whatsapp"); });
+    const saved = getLS<{ name: string; phone: string; address: string; landmark: string; area: string } | null>("ab_customer", null);
+    if (saved) setF(saved);
+  }, []);
+
+  const priced = useMemo(() => priceCart(lines, { payment, coupon }), [lines, payment, coupon]);
+
+  useEffect(() => {
+    if (ready && priced.lines.length && !began.current) {
+      began.current = true;
+      track.beginCheckout(priced.lines.map((l) => ({ slug: l.slug, name: l.name, price: l.price, qty: l.qty })));
+    }
+  }, [ready, priced.lines]);
+
+  const eta = deliveryEta();
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setF((s) => ({ ...s, [k]: k === "phone" ? e.target.value.replace(/\D/g, "").slice(0, 10) : e.target.value }));
+
+  async function applyCoupon() {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) return;
+    const used = getLS<string[]>(USED_KEY, []);
+    if (isValidIndianPhone(f.phone) && used.includes(normalizePhone(f.phone))) {
+      setCoupon(null);
+      return setCouponMsg("This coupon has already been used on this number.");
+    }
+    try {
+      const r = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, phone: f.phone }) });
+      const j = await r.json();
+      if (j.ok && priceCart(lines, { payment, coupon: code }).discount === 0) {
+        setCoupon(null);
+        return setCouponMsg(`Add items worth ${inr(site.coupon.minSubtotal)} or more to use this coupon.`);
+      }
+      setCoupon(j.ok ? code : null);
+      setCouponMsg(j.message);
+    } catch {
+      setCouponMsg("Could not check the coupon. Please try again.");
+    }
+  }
+
+  function validate() {
+    const e: Record<string, string> = {};
+    if (f.name.trim().length < 2) e.name = "Please enter your name.";
+    if (!isValidIndianPhone(f.phone)) e.phone = "Enter a valid 10-digit mobile number starting with 6–9.";
+    if (f.address.trim().length < 8) e.address = "Please enter your full address.";
+    if (!delivery.result) e.pincode = "Enter your 6-digit pincode.";
+    else if (!delivery.result.ok) e.pincode = "Not delivering here yet.";
+    setErrors(e);
+    if (Object.keys(e).length) {
+      document.getElementById(`f-${Object.keys(e)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return false;
+    }
+    return true;
+  }
+
+  function finish(data: { orderId: string; total: number; branch: string; branchPhone?: string; payment: string; waLink?: string }) {
+    const phone = normalizePhone(f.phone);
+    if (coupon) setLS(USED_KEY, Array.from(new Set([...getLS<string[]>(USED_KEY, []), phone])));
+    track.purchase(data.orderId, data.total, priced.lines.map((l) => ({ slug: l.slug, name: l.name, price: l.price, qty: l.qty })));
+    setLS("ab_last_order", { ...data, items: priced.lines, priced, eta: eta.label, at: Date.now() });
+    clear();
+    router.push(`/order/${encodeURIComponent(data.orderId)}`);
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setServerErr("");
+    if (!validate() || !delivery.result?.ok) return;
+    setLS("ab_customer", f);
+    const customer: Customer = {
+      name: f.name.trim(),
+      phone: normalizePhone(f.phone),
+      address: f.address.trim(),
+      landmark: f.landmark.trim(),
+      area: f.area.trim(),
+      pincode: delivery.pincode,
+      whatsappConsent: consent,
+    };
+    const base = { cart: lines, customer, coupon, branchId: delivery.result.branch.id, utm: getUtm() };
+    setBusy(true);
+    // Open the WhatsApp tab synchronously so popup blockers allow it.
+    const waWin = payment === "whatsapp" ? window.open("about:blank", "_blank") : null;
+    try {
+      if (payment === "whatsapp") {
+        // Record the order (best effort), then open WhatsApp prefilled.
+        let orderId = makeOrderId();
+        try {
+          const r = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, payment }) });
+          const j = await r.json();
+          if (j.ok) orderId = j.orderId;
+        } catch { /* still allow WhatsApp ordering */ }
+        const text = whatsappOrderText({ orderId, customer, priced, branchName: delivery.result.branch.name, payment: "To confirm on WhatsApp", coupon });
+        const link = waLink(text);
+        if (waWin) waWin.location.href = link;
+        finish({ orderId, total: priced.total, branch: delivery.result.branch.name, payment: "WhatsApp", waLink: link });
+        return;
+      }
+      if (payment === "cod") {
+        const r = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, payment }) });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || "Could not place order.");
+        finish({ orderId: j.orderId, total: j.priced.total, branch: j.branch, branchPhone: j.branchPhone, payment: "Cash on delivery" });
+        return;
+      }
+      // Online (Razorpay)
+      const r = await fetch("/api/razorpay/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, payment }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || "Could not start payment.");
+      if (!(await loadRazorpay()) || !window.Razorpay) throw new Error("Payment window could not load. Please check your connection.");
+      const rzp = new window.Razorpay({
+        key: j.keyId,
+        amount: j.amount,
+        currency: "INR",
+        name: site.trademark,
+        description: "Order payment",
+        order_id: j.orderId,
+        prefill: { name: customer.name, contact: "+91" + customer.phone },
+        theme: { color: "#D4AF61" },
+        modal: { ondismiss: () => setBusy(false) },
+        handler: async (resp: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+          try {
+            const o = await fetch("/api/order", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                ...base,
+                payment,
+                razorpay: { order_id: resp.razorpay_order_id, payment_id: resp.razorpay_payment_id, signature: resp.razorpay_signature },
+              }),
+            });
+            const oj = await o.json();
+            if (!o.ok) throw new Error(oj.error);
+            finish({ orderId: oj.orderId, total: oj.priced.total, branch: oj.branch, branchPhone: oj.branchPhone, payment: "Paid online" });
+          } catch {
+            setBusy(false);
+            setServerErr(`Payment received but we could not confirm the order. Please WhatsApp us with payment id ${resp.razorpay_payment_id}.`);
+          }
+        },
+      });
+      rzp.on("payment.failed", () => {
+        setBusy(false);
+        setServerErr("Payment failed. You can try again or choose another payment option.");
+      });
+      rzp.open();
+    } catch (err) {
+      waWin?.close();
+      setBusy(false);
+      setServerErr(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  }
+
+  if (!ready) return <div className="container-x min-h-[60vh] py-16" />;
+  if (!priced.lines.length)
+    return (
+      <section className="container-x py-20 text-center">
+        <h1 className="h2">Your cart is empty</h1>
+        <Link href="/shop" className="btn-gold mt-8">Shop now</Link>
+      </section>
+    );
+
+  const ctaLabel = busy
+    ? "Please wait…"
+    : payment === "online" ? `Pay ${inr(priced.total)}` : payment === "cod" ? `Place order · ${inr(priced.total)}` : "Order on WhatsApp";
+
+  return (
+    <form onSubmit={submit} noValidate className="container-x grid gap-10 py-10 md:grid-cols-[1fr_380px] md:py-16">
+      <div>
+        <h1 className="h2">Checkout</h1>
+
+        <fieldset className="mt-8">
+          <legend className="eyebrow">Delivery details</legend>
+          <div className="mt-4 grid gap-4">
+            <Field id="name" label="Full name" error={errors.name}>
+              <input id="f-name" className="field" autoComplete="name" value={f.name} onChange={set("name")} />
+            </Field>
+            <Field id="phone" label="Mobile number (WhatsApp)" error={errors.phone}>
+              <div className="flex rounded-lg border border-white/15 bg-ink focus-within:border-gold">
+                <span className="grid place-items-center pl-4 text-muted">+91</span>
+                <input id="f-phone" inputMode="numeric" autoComplete="tel-national" maxLength={10} className="w-full bg-transparent px-3 py-3.5 text-base text-cream outline-none" value={f.phone} onChange={set("phone")} />
+              </div>
+            </Field>
+            <Field id="address" label="House no., street, area" error={errors.address}>
+              <textarea id="f-address" rows={3} className="field" autoComplete="street-address" value={f.address} onChange={set("address")} />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="area" label="Area / locality">
+                <input id="f-area" className="field" value={f.area} onChange={set("area")} placeholder="e.g. Barkas" />
+              </Field>
+              <Field id="landmark" label="Landmark (optional)">
+                <input id="f-landmark" className="field" value={f.landmark} onChange={set("landmark")} />
+              </Field>
+            </div>
+            <div id="f-pincode">
+              <span className="text-sm text-cream/80">Pincode</span>
+              <DeliveryCheck compact onChange={setDelivery} />
+              {errors.pincode && <p className="mt-1.5 text-sm text-red-300">{errors.pincode}</p>}
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="mt-10">
+          <legend className="eyebrow">Payment</legend>
+          <div className="mt-4 grid gap-3">
+            {rzpOn && <PayOption v="online" cur={payment} set={setPayment} t="Pay online" d="UPI, cards, net banking via Razorpay" />}
+            {site.cod.enabled && <PayOption v="cod" cur={payment} set={setPayment} t="Cash on delivery" d={`${inr(site.cod.fee)} extra handling fee`} />}
+            <PayOption v="whatsapp" cur={payment} set={setPayment} t="Order on WhatsApp" d="We confirm your order and payment on WhatsApp" />
+          </div>
+        </fieldset>
+
+        <label className="mt-8 flex items-start gap-3 text-sm text-cream/80">
+          <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-gold" />
+          Send me order updates on WhatsApp. I can opt out anytime. See our <Link href="/privacy" className="underline">Privacy Policy</Link>.
+        </label>
+      </div>
+
+      <aside className="h-fit rounded-xl border border-white/10 bg-ink2 p-6 md:sticky md:top-24">
+        <h2 className="font-serif text-2xl">Your order</h2>
+        <ul className="mt-4 space-y-2 text-sm">
+          {priced.lines.map((l) => (
+            <li key={l.slug} className="flex justify-between gap-3 text-cream/85">
+              <span>{l.name} <span className="text-muted">× {l.qty}</span></span>
+              <span className="tabular-nums">{inr(l.total)}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-5 flex gap-2">
+          <input aria-label="Coupon code" className="field py-2.5 uppercase" placeholder="Coupon code" value={couponInput} onChange={(e) => setCouponInput(e.target.value)} />
+          <button type="button" onClick={applyCoupon} className="btn-outline min-h-0 px-4 text-sm">Apply</button>
+        </div>
+        {couponMsg && <p className={`mt-2 text-xs ${coupon ? "text-gold" : "text-red-300"}`}>{couponMsg}</p>}
+        <dl className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-sm">
+          <Row k="Subtotal" v={inr(priced.subtotal)} />
+          <Row k="Same-day delivery" v={inr(priced.deliveryFee)} />
+          <Row k="Cold pack" v={inr(priced.coldPackFee)} />
+          {priced.codFee > 0 && <Row k="COD fee" v={inr(priced.codFee)} />}
+          {priced.discount > 0 && <Row k={`Coupon ${coupon}`} v={`−${inr(priced.discount)}`} />}
+          <div className="border-t border-white/10 pt-3"><Row k="Total" v={inr(priced.total)} bold /></div>
+        </dl>
+        <div className="mt-5 rounded-lg border border-gold/30 p-3 text-xs leading-relaxed text-cream/80">
+          <p className="font-medium text-gold">{delivery.result?.ok ? eta.label : eta.sameDay ? "Same-day delivery, 1–3 hours" : "Delivered tomorrow morning"}</p>
+          <p className="mt-1">Packed with an ice pack. Please refrigerate on arrival.</p>
+        </div>
+        {serverErr && <p className="mt-4 text-sm text-red-300" role="alert">{serverErr}</p>}
+        <button className="btn-gold mt-6 hidden w-full md:flex" disabled={busy || rzpOn === null}>{ctaLabel}</button>
+      </aside>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+        <button className="btn-gold w-full" disabled={busy || rzpOn === null}>{ctaLabel}</button>
+      </div>
+    </form>
+  );
+}
+
+function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: React.ReactNode }) {
+  return (
+    <label htmlFor={`f-${id}`} className="block">
+      <span className="text-sm text-cream/80">{label}</span>
+      <div className="mt-1.5">{children}</div>
+      {error && <p className="mt-1.5 text-sm text-red-300">{error}</p>}
+    </label>
+  );
+}
+
+function PayOption({ v, cur, set, t, d }: { v: PaymentType; cur: PaymentType; set: (v: PaymentType) => void; t: string; d: string }) {
+  const on = v === cur;
+  return (
+    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${on ? "border-gold bg-gold/5" : "border-white/15"}`}>
+      <input type="radio" name="payment" checked={on} onChange={() => set(v)} className="h-4 w-4 accent-gold" />
+      <span>
+        <span className="block font-medium text-cream">{t}</span>
+        <span className="block text-xs text-muted">{d}</span>
+      </span>
+    </label>
+  );
+}
