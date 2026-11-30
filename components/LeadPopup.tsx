@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { site } from "@/config/site";
 import { isValidIndianPhone } from "@/lib/format";
-import { getLS, getUtm, setLS } from "@/lib/storage";
+import { getLatestUtm, getLS, getUtm, setLS } from "@/lib/storage";
 import { track } from "@/lib/analytics";
 import { CloseIcon } from "./Icons";
 
@@ -57,7 +57,7 @@ export function LeadPopup({ enabled = true }: { enabled?: boolean }) {
       const r = await fetch("/api/lead", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, consent, utm: getUtm(), page: path }),
+        body: JSON.stringify({ phone, consent, utm: getUtm(), latestUtm: getLatestUtm(), page: path }),
       });
       if (!r.ok) throw new Error();
       track.lead();
