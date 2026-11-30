@@ -19,6 +19,8 @@ export type StaffRecord = {
   active: boolean;
   passwordHash: string;
   passwordVersion: number;
+  /** Operators only: the branch whose records they can see. */
+  branchId: string;
   createdAt: string;
   updatedAt: string;
   version: number;
@@ -66,6 +68,7 @@ const toStaff = (r: Record<string, unknown>): StaffRecord => ({
   active: r.active === true || String(r.active).toUpperCase() === "TRUE",
   passwordHash: String(r.passwordHash || ""),
   passwordVersion: Number(r.passwordVersion) || 0,
+  branchId: String(r.branchId || ""),
   createdAt: String(r.createdAt || ""),
   updatedAt: String(r.updatedAt || ""),
   version: Number(r.version) || 0,

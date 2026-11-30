@@ -14,7 +14,8 @@ export const COOKIE_NAME = process.env.NODE_ENV === "production" ? "__Host-ab_ad
 
 export type Role = "owner" | "operator";
 /** uid "owner" = the env-configured owner; otherwise a Staff id from the Sheet. pv = password version. */
-export type Session = { iat: number; exp: number; csrf: string; sid: string; uid: string; role: Role; name: string; pv: number };
+/** branchId: for operators, the one branch they may see (set live from the Staff tab, never trusted from the cookie). */
+export type Session = { iat: number; exp: number; csrf: string; sid: string; uid: string; role: Role; name: string; pv: number; branchId?: string };
 
 const enc = new TextEncoder();
 

@@ -1,5 +1,5 @@
 /**
- * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3 (CRM)
+ * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.1 (CRM + branch logins)
  *
  * Stores orders, leads, the product catalogue, branches, delivery coverage,
  * delivery settings and an audit trail in one Google Sheet. The website talks
@@ -40,7 +40,7 @@ var TABS = {
     "notes", "version", "updatedAt",
     "idempotencyKey", "orderUpdatesConsent", "marketingConsent", "createdBy",
   ],
-  Staff: ["id", "username", "name", "role", "active", "passwordHash", "passwordVersion", "createdAt", "updatedAt", "version"],
+  Staff: ["id", "username", "name", "role", "active", "passwordHash", "passwordVersion", "createdAt", "updatedAt", "version", "branchId"],
   Customers: [
     "phone", "name", "area", "address", "landmark", "pincode", "preferredBranchId",
     "orderUpdatesConsent", "marketingConsent", "consentUpdatedAt", "source", "notes",
@@ -73,7 +73,7 @@ var TEXT_COLS = {
 
 /** Fields staff may change through updateRecord, per tab. Anything else is ignored. */
 var EDITABLE = {
-  Staff: ["name", "active", "passwordHash", "passwordVersion"],
+  Staff: ["name", "active", "passwordHash", "passwordVersion", "branchId"],
   Customers: ["name", "area", "address", "landmark", "pincode", "preferredBranchId", "orderUpdatesConsent", "marketingConsent", "consentUpdatedAt"],
   Enquiries: ["name", "phone", "source", "message", "stage", "assignedTo", "nextAction", "nextActionAt", "customerPhone", "branchId", "marketingConsent"],
   FollowUps: ["dueAt", "assignedTo", "note", "status", "doneAt"],

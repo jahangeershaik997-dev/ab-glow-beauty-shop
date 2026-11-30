@@ -14,12 +14,12 @@ export const noStore = { "Cache-Control": "no-store, private", "X-Robots-Tag": "
  */
 async function checkLive(session: Session | null): Promise<Session | null> {
   if (!session) return null;
-  if (session.uid === OWNER_ID) return session.role === "owner" ? session : null;
+  if (session.uid === OWNER_ID) return session.role === "owner" ? { ...session, branchId: undefined } : null;
   const staff = await getStaffCached();
   if (!staff) return null;
   const s = staff.find((x) => x.id === session.uid);
   if (!s || !s.active || s.passwordVersion !== session.pv) return null;
-  return { ...session, role: s.role, name: s.name };
+  return { ...session, role: s.role, name: s.name, branchId: s.branchId };
 }
 
 /** For server components. */
