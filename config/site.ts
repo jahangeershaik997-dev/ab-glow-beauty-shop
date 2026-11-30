@@ -1,0 +1,60 @@
+/**
+ * All business settings in one place. Edit and redeploy.
+ */
+export const site = {
+  name: "AB Glow and Beauty Cream",
+  shortName: "AB Glow",
+  trademark: "AB Glow and Beauty Cream™",
+  tagline: "Where glow meets true beauty.",
+  description:
+    "AB Glow and Beauty Cream™ — a trademarked Hyderabad skincare brand. Premium creams, 7 stores and same-day delivery across Hyderabad and Nizamabad.",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://abglow.shop",
+  instagram: "https://www.instagram.com/",
+
+  /** WhatsApp number for orders, country code + number, no "+" or spaces. */
+  whatsappNumber: "916305927791",
+  supportPhone: "6305927791",
+  supportEmail: "hello@abglow.shop",
+
+  currency: "INR",
+
+  delivery: {
+    /** Standard delivery fee in rupees. */
+    fee: 60,
+    /** Cold-pack / ice-pack fee in rupees. */
+    coldPackFee: 20,
+    /** Estimated delivery window, hours. */
+    etaMinHours: 1,
+    etaMaxHours: 3,
+    /** Orders after this hour (24h, IST) are delivered next morning. */
+    cutoffHour: 18,
+    /** Max distance (km) from nearest branch when using coordinates. */
+    maxDistanceKm: 25,
+  },
+
+  cod: {
+    enabled: true,
+    fee: 40,
+  },
+
+  coupon: {
+    code: "ABWEB100",
+    amount: 100,
+    /** Minimum subtotal in rupees for the coupon to apply. */
+    minSubtotal: 500,
+  },
+
+  revenueSplit: {
+    /** Shares written to the Google Sheet for each order. */
+    myShare: 0.3,
+    ownerShare: 0.7,
+  },
+
+  leadPopup: {
+    enabled: true,
+    delayMs: 15000,
+    scrollPercent: 0.5,
+  },
+} as const;
+
+export type SiteConfig = typeof site;
