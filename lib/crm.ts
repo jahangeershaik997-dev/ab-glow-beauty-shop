@@ -2,6 +2,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { callSheet, sheetConfig, type SheetResult } from "./sheet";
 import { normalizeIndianPhone } from "./phone";
+import { getSnapshot, refreshCrm, type Snapshot } from "./snapshot";
 
 export { normalizeIndianPhone };
 
@@ -129,6 +130,9 @@ type Fetched<T> = { ok: true; items: T[] } | { ok: false; error: string };
 
 async function list<T>(action: string, field: string, map: (r: Record<string, unknown>) => T): Promise<Fetched<T>> {
   if (!sheetConfig().configured) return { ok: false, error: "setup" };
+  const snap = await getSnapshot();
+  if (snap && snap.ok) return { ok: true, items: ((snap.data[field as keyof Snapshot] as Record<string, unknown>[]) || []).map(map) };
+  if (snap && !snap.ok) return { ok: false, error: snap.error };
   const r = await callSheet<Record<string, Record<string, unknown>[]>>(action);
   if (!r.ok) return { ok: false, error: r.error };
   return { ok: true, items: ((r as Record<string, unknown>)[field] as Record<string, unknown>[] | undefined || []).map(map) };
@@ -143,7 +147,9 @@ export function newId(prefix: string) {
 }
 
 export async function createRecord(tab: string, item: Record<string, unknown>, actor: string): Promise<SheetResult<{ record: Record<string, unknown> }>> {
-  return callSheet("createRecord", { tab, item: { ...item, createdBy: actor }, actor });
+  const r = await callSheet<{ record: Record<string, unknown> }>("createRecord", { tab, item: { ...item, createdBy: actor }, actor });
+  if (r.ok) refreshCrm();
+  return r;
 }
 
 export async function updateRecord(
@@ -153,7 +159,9 @@ export async function updateRecord(
   changes: Record<string, unknown>,
   actor: string,
 ): Promise<SheetResult<{ record: Record<string, unknown> }>> {
-  return callSheet("updateRecord", { tab, key, expectedVersion, changes, actor });
+  const r = await callSheet<{ record: Record<string, unknown> }>("updateRecord", { tab, key, expectedVersion, changes, actor });
+  if (r.ok) refreshCrm();
+  return r;
 }
 
 // ── Time (Asia/Kolkata) ──────────────────────────────────────────────────────

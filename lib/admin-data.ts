@@ -3,6 +3,7 @@ import { site } from "@/config/site";
 import type { Product, Category } from "@/data/products";
 import type { Branch } from "@/data/branches";
 import { callSheet, sheetConfig } from "./sheet";
+import { getSnapshot } from "./snapshot";
 import { cityBounds, inCity, isValidCoords, zoneForPincode, type City } from "./delivery";
 import type { DeliverySettings, StoreData } from "./types";
 
@@ -128,9 +129,16 @@ export type Lead = { createdAt: string; phone: string; whatsappConsent: boolean;
 
 export async function fetchOrders(): Promise<{ ok: true; orders: OrderRecord[] } | { ok: false; error: string }> {
   if (!sheetConfig().configured) return { ok: false, error: "setup" };
-  const r = await callSheet<{ orders: Record<string, unknown>[] }>("listOrders");
-  if (!r.ok) return { ok: false, error: r.error };
-  const orders = (r.orders || []).map(normalizeOrder).filter((o) => o.orderId);
+  const snap = await getSnapshot();
+  if (snap && !snap.ok) return { ok: false, error: snap.error };
+  let raw: Record<string, unknown>[];
+  if (snap) raw = snap.data.orders || [];
+  else {
+    const r = await callSheet<{ orders: Record<string, unknown>[] }>("listOrders");
+    if (!r.ok) return { ok: false, error: r.error };
+    raw = r.orders || [];
+  }
+  const orders = raw.map(normalizeOrder).filter((o) => o.orderId);
   orders.sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
   return { ok: true, orders };
 }

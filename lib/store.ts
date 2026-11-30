@@ -4,6 +4,7 @@ import { defaultProducts, type Product, type Category } from "@/data/products";
 import { defaultBranches, type Branch } from "@/data/branches";
 import { defaultCoverage, defaultSettings } from "@/data/delivery";
 import { callSheet, sheetConfig } from "./sheet";
+import { getSnapshot, refreshCrm } from "./snapshot";
 import type { DeliverySettings, StoreData, StoreSource } from "./types";
 
 /**
@@ -100,6 +101,19 @@ export async function loadStoreFresh(): Promise<Loaded> {
     revs: Record<string, number>;
   }>("getStore");
   if (!r.ok) return { ...defaultStore, source: "defaults", error: r.error, sections: none };
+  return storeFromRaw(r);
+}
+
+export type RawStore = {
+  products: Record<string, unknown>[];
+  branches: Record<string, unknown>[];
+  coverage: Record<string, unknown>[];
+  settings: Record<string, unknown>;
+  revs: Record<string, number>;
+};
+
+/** Normalise the Sheet's store tabs (shared by getStore and the getAll snapshot). */
+export function storeFromRaw(r: RawStore): Loaded {
   const products = (r.products || []).map(normProduct).filter(Boolean) as Product[];
   const branches = (r.branches || []).map(normBranch).filter(Boolean) as Branch[];
   const coverage: Record<string, string> = {};
@@ -141,8 +155,16 @@ export async function getStore(): Promise<StoreData & StoreSource> {
   }
 }
 
+/** For admin pages: store data from the shared 15-second snapshot (falls back to a direct read). */
+export async function loadStoreForPage(): Promise<Loaded> {
+  const snap = await getSnapshot();
+  if (snap && snap.ok) return storeFromRaw(snap.data.store);
+  return loadStoreFresh();
+}
+
 /** After an admin save: drop cached store data and every rendered storefront page. */
 export function refreshStore() {
   revalidateTag(STORE_TAG);
+  refreshCrm();
   revalidatePath("/", "layout");
 }
