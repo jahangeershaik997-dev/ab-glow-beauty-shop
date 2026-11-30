@@ -6,7 +6,8 @@ import type { Role } from "./auth";
 
 /**
  * Staff accounts.
- * - Owner: username "owner", password = ADMIN_PASSWORD env var (works even if the Sheet is down).
+ * - Owner: username = ADMIN_OWNER_USERNAME (default "owner", case-insensitive), password = ADMIN_PASSWORD
+ *   env var (works even if the Sheet is down).
  * - Operators: created by the owner in /admin/staff; scrypt-hashed passwords stored in the Sheet's Staff tab.
  */
 
@@ -25,7 +26,9 @@ export type StaffRecord = {
 export type StaffPublic = Omit<StaffRecord, "passwordHash">;
 
 export const OWNER_ID = "owner";
-export const OWNER_NAME = process.env.ADMIN_OWNER_NAME || "Owner";
+/** Owner login name, case-insensitive. Set ADMIN_OWNER_USERNAME in Vercel to change it. */
+export const OWNER_USERNAME = (process.env.ADMIN_OWNER_USERNAME || "owner").trim().toLowerCase();
+export const OWNER_NAME = process.env.ADMIN_OWNER_NAME || process.env.ADMIN_OWNER_USERNAME || "Owner";
 export const STAFF_TAG = "staff";
 
 const SCRYPT = { N: 16384, r: 8, p: 1 };
@@ -119,7 +122,7 @@ export async function authenticate(usernameRaw: string, password: string, ownerP
   const username = String(usernameRaw || "").trim().toLowerCase();
   const bad = { ok: false as const, error: "Incorrect username or password.", status: 401 };
   if (!username || !password || password.length > 200) return bad;
-  if (username === "owner") {
+  if (username === OWNER_USERNAME) {
     return (await ownerPasswordOk()) ? { ok: true, user: { uid: OWNER_ID, role: "owner", name: OWNER_NAME, pv: 0 } } : bad;
   }
   if (!sheetConfig().configured)
