@@ -1,90 +1,405 @@
 /**
- * AB Glow — Google Sheet webhook (Google Apps Script)
+ * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v2
  *
- * SETUP
- * 1. Create a Google Sheet. Add two tabs named exactly: Orders  and  Leads
- * 2. Extensions → Apps Script. Delete the sample code and paste this whole file.
- * 3. (Optional, recommended) set SECRET below to a random string, and set the same
- *    value as GOOGLE_SHEET_WEBHOOK_SECRET in Vercel.
- * 4. Deploy → New deployment → type "Web app".
- *      Execute as: Me
- *      Who has access: Anyone
- *    Click Deploy, authorise, and copy the Web app URL (ends in /exec).
- * 5. In Vercel → Project → Settings → Environment Variables add
- *      GOOGLE_SHEET_WEBHOOK_URL = <that /exec URL>
- *    then redeploy.
- * 6. After editing this script later, use Deploy → Manage deployments → Edit →
- *    Version: New version, so the same URL keeps working.
+ * Stores orders, leads, the product catalogue, branches, delivery coverage,
+ * delivery settings and an audit trail in one Google Sheet. The website talks
+ * to it only from the server, using a shared SECRET.
  *
- * Headers are created automatically on the first row.
+ * ── SETUP (first time) ──────────────────────────────────────────────────────
+ * 1. Create a Google Sheet (or open the existing AB Glow sheet — nothing in it
+ *    is deleted; missing tabs and columns are added automatically).
+ * 2. Extensions → Apps Script. Replace all code with this file. Save.
+ * 3. Project Settings (gear) → Script Properties → Add property:
+ *        Name: SECRET    Value: a long random string (32+ characters)
+ *    Use the same value for GOOGLE_SHEET_WEBHOOK_SECRET in Vercel.
+ * 4. Deploy → New deployment → Select type: Web app
+ *        Execute as: Me          Who has access: Anyone
+ *    Deploy → Authorise → copy the Web app URL (ends with /exec).
+ * 5. Vercel → Project → Settings → Environment Variables (Production):
+ *        GOOGLE_SHEET_WEBHOOK_URL     = the /exec URL
+ *        GOOGLE_SHEET_WEBHOOK_SECRET  = the SECRET from step 3
+ *    Then redeploy the site.
+ * 6. Open /admin → Products / Branches and click "Copy defaults into the Sheet"
+ *    once, so the Sheet holds the editable catalogue.
+ *
+ * ── UPDATING from v1 ────────────────────────────────────────────────────────
+ * Paste this file over the old code, add the SECRET script property (step 3),
+ * then Deploy → Manage deployments → (pencil) Edit → Version: New version →
+ * Deploy. The URL stays the same. Existing Orders/Leads rows are kept as-is.
+ *
+ * Anyone with the /exec URL can reach this script, so every read and every
+ * admin write requires SECRET. Without SECRET only legacy appends work.
  */
 
-const SECRET = ""; // must match GOOGLE_SHEET_WEBHOOK_SECRET (leave both empty to disable)
+var TABS = {
+  Orders: [
+    "orderId", "createdAt", "dateTime", "customer", "phone", "area", "address", "landmark", "pincode",
+    "items", "itemsJson", "subtotal", "deliveryFee", "coldPackFee", "codFee", "discount", "total",
+    "paymentType", "paymentId", "paymentStatus", "branch", "branchId", "assignmentMethod", "assignmentNote",
+    "coupon", "source", "utm", "whatsappConsent", "status", "myShare", "ownerShare",
+    "notes", "version", "updatedAt",
+  ],
+  Leads: ["dateTime", "createdAt", "phone", "whatsappConsent", "source", "utm", "page", "status"],
+  Products: ["slug", "name", "category", "price", "size", "short", "description", "highlights", "image", "status", "badge", "hidden", "updatedAt"],
+  Branches: ["id", "name", "isHeadOffice", "phones", "address", "city", "lat", "lng", "coordsVerified", "mapsUrl", "active", "updatedAt"],
+  Coverage: ["pincode", "branchId", "note", "updatedAt"],
+  Settings: ["key", "value", "updatedAt"],
+  Audit: ["at", "entity", "entityId", "field", "from", "to", "actor", "note"],
+};
 
-const ORDER_COLS = [
-  "orderId", "dateTime", "customer", "phone", "area", "address", "landmark", "pincode",
-  "items", "subtotal", "deliveryFee", "coldPackFee", "codFee", "discount", "total",
-  "paymentType", "paymentId", "branch", "coupon", "source", "utm", "whatsappConsent",
-  "status", "myShare", "ownerShare",
-];
-const LEAD_COLS = ["dateTime", "phone", "whatsappConsent", "source", "utm", "page", "status"];
+var ORDER_STATUSES = ["New", "Accepted", "Packed", "Dispatched", "Delivered", "Cancelled"];
+var PAYMENT_STATUSES = ["Unpaid", "Paid online", "Collected", "Refunded"];
+var TEXT_COLS = { phone: 1, pincode: 1, orderId: 1, id: 1, slug: 1, branchId: 1, key: 1, value: 1, phones: 1, entityId: 1 };
 
-function sheet_(name, cols) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName(name) || ss.insertSheet(name);
-  if (sh.getLastRow() === 0) {
-    sh.appendRow(cols);
-    sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, cols.length).setFontWeight("bold");
-  }
-  return sh;
+// ── helpers ─────────────────────────────────────────────────────────────────
+
+function secret_() {
+  return PropertiesService.getScriptProperties().getProperty("SECRET") || "";
 }
 
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function now_() {
+  return new Date().toISOString();
+}
+
+/** Returns the sheet, creating it and adding any missing header columns (never removes). */
+function sheet_(name) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  var want = TABS[name];
+  if (sh.getLastRow() === 0) {
+    sh.appendRow(want);
+    sh.setFrozenRows(1);
+    return sh;
+  }
+  var have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  var missing = want.filter(function (c) { return have.indexOf(c) === -1; });
+  if (missing.length) sh.getRange(1, have.length + 1, 1, missing.length).setValues([missing]);
+  return sh;
+}
+
+function headers_(sh) {
+  return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+}
+
+function cell_(col, v) {
+  if (v === undefined || v === null) return "";
+  if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
+  if (typeof v === "object") return JSON.stringify(v);
+  var s = String(v);
+  // Keep IDs/phones/pincodes as text, and stop formula injection from user input.
+  if (TEXT_COLS[col] || /^[=+\-@]/.test(s)) return "'" + s;
+  return v;
+}
+
+function readAll_(name) {
+  var sh = sheet_(name);
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var h = headers_(sh);
+  return sh.getRange(2, 1, last - 1, h.length).getValues().map(function (r, i) {
+    var o = { _row: i + 2 };
+    h.forEach(function (k, j) {
+      var v = r[j];
+      o[k] = v instanceof Date ? v.toISOString() : v;
+    });
+    return o;
+  });
+}
+
+function strip_(rows) {
+  return rows.map(function (r) { var o = {}; for (var k in r) if (k !== "_row") o[k] = r[k]; return o; });
+}
+
+function append_(name, obj) {
+  var sh = sheet_(name);
+  var h = headers_(sh);
+  sh.appendRow(h.map(function (k) { return cell_(k, obj[k]); }));
+}
+
+function writeRow_(name, rowIndex, obj) {
+  var sh = sheet_(name);
+  var h = headers_(sh);
+  sh.getRange(rowIndex, 1, 1, h.length).setValues([h.map(function (k) { return cell_(k, obj[k]); })]);
+}
+
+function audit_(entity, id, field, from, to, actor, note) {
+  append_("Audit", { at: now_(), entity: entity, entityId: id, field: field, from: from === undefined ? "" : String(from), to: to === undefined ? "" : String(to), actor: actor || "admin", note: note || "" });
+}
+
+function rev_(name) {
+  return Number(PropertiesService.getScriptProperties().getProperty("rev_" + name) || 0);
+}
+
+function bumpRev_(name) {
+  var r = rev_(name) + 1;
+  PropertiesService.getScriptProperties().setProperty("rev_" + name, String(r));
+  return r;
+}
+
+// ── entry points ────────────────────────────────────────────────────────────
+
 function doPost(e) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
+  var data;
   try {
-    const data = JSON.parse(e.postData.contents || "{}");
-    if (SECRET && data.secret !== SECRET) return json_({ ok: false, error: "unauthorised" });
-    if (data.type === "lead") {
-      const sh = sheet_("Leads", LEAD_COLS);
-      sh.appendRow(LEAD_COLS.map((c) => data[c] ?? ""));
-    } else {
-      const sh = sheet_("Orders", ORDER_COLS);
-      // Phone stored as text so leading digits are kept
-      sh.appendRow(ORDER_COLS.map((c) => (c === "phone" ? "'" + (data[c] || "") : data[c] ?? "")));
-    }
-    return json_({ ok: true });
+    data = JSON.parse((e && e.postData && e.postData.contents) || "{}");
   } catch (err) {
-    return json_({ ok: false, error: String(err) });
+    return json_({ ok: false, error: "Invalid JSON" });
+  }
+  var s = secret_();
+  var authed = !!s && data.secret === s;
+  var action = data.action || (data.type === "lead" ? "appendLead" : "appendOrder");
+
+  // Legacy v1 appends are allowed without a secret only while SECRET is unset.
+  var publicActions = { appendOrder: 1, appendLead: 1 };
+  if (!authed && !(publicActions[action] && !s)) {
+    return json_({ ok: false, error: s ? "unauthorised" : "SECRET script property is not set", code: s ? 401 : 503 });
+  }
+
+  var lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+  } catch (err) {
+    return json_({ ok: false, error: "Sheet is busy, please retry", code: 503 });
+  }
+  try {
+    var fn = ACTIONS[action];
+    if (!fn) return json_({ ok: false, error: "Unknown action: " + action, code: 400 });
+    var out = fn(data);
+    SpreadsheetApp.flush();
+    return json_(out);
+  } catch (err) {
+    return json_({ ok: false, error: String(err && err.message ? err.message : err), code: 500 });
   } finally {
     lock.releaseLock();
   }
 }
 
-/** GET ?action=couponUsed&phone=XXXXXXXXXX → { used: true|false } */
+/** Legacy GET (v1 coupon check) — needs ?secret= once SECRET is set. */
 function doGet(e) {
-  const p = e.parameter || {};
-  if (SECRET && p.secret !== SECRET) return json_({ ok: false, error: "unauthorised" });
-  if (p.action === "couponUsed" && p.phone) {
-    const sh = sheet_("Orders", ORDER_COLS);
-    const last = sh.getLastRow();
-    if (last < 2) return json_({ used: false });
-    const phoneCol = ORDER_COLS.indexOf("phone") + 1;
-    const couponCol = ORDER_COLS.indexOf("coupon") + 1;
-    const statusCol = ORDER_COLS.indexOf("status") + 1;
-    const phones = sh.getRange(2, phoneCol, last - 1, 1).getValues();
-    const coupons = sh.getRange(2, couponCol, last - 1, 1).getValues();
-    const statuses = sh.getRange(2, statusCol, last - 1, 1).getValues();
-    const used = phones.some((r, i) =>
-      String(r[0]).replace(/\D/g, "").slice(-10) === String(p.phone).slice(-10) &&
-      String(coupons[i][0]).length > 0 &&
-      String(statuses[i][0]).toLowerCase() !== "cancelled");
-    return json_({ used });
-  }
-  return json_({ ok: true });
+  var p = (e && e.parameter) || {};
+  var s = secret_();
+  if (s && p.secret !== s) return json_({ ok: false, error: "unauthorised" });
+  if (p.action === "couponUsed") return json_(ACTIONS.couponUsed({ phone: p.phone }));
+  return json_({ ok: true, version: 2 });
+}
+
+var ACTIONS = {
+  ping: function () {
+    Object.keys(TABS).forEach(sheet_);
+    return { ok: true, version: 2 };
+  },
+
+  appendOrder: function (d) {
+    var o = d.order || d;
+    if (!o.orderId) return { ok: false, error: "orderId required", code: 400 };
+    var exists = readAll_("Orders").some(function (r) { return String(r.orderId) === String(o.orderId); });
+    if (exists) return { ok: false, error: "Duplicate orderId", code: 409 };
+    o.version = 1;
+    o.updatedAt = now_();
+    if (!o.status) o.status = "New";
+    append_("Orders", o);
+    return { ok: true, orderId: o.orderId };
+  },
+
+  appendLead: function (d) {
+    var o = d.lead || d;
+    if (!o.phone) return { ok: false, error: "phone required", code: 400 };
+    if (!o.createdAt) o.createdAt = now_();
+    append_("Leads", o);
+    return { ok: true };
+  },
+
+  couponUsed: function (d) {
+    var phone = String(d.phone || "").replace(/\D/g, "").slice(-10);
+    if (!phone) return { used: false };
+    var used = readAll_("Orders").some(function (r) {
+      return String(r.phone).replace(/\D/g, "").slice(-10) === phone && String(r.coupon || "").length > 0 &&
+        String(r.status).toLowerCase() !== "cancelled";
+    });
+    return { ok: true, used: used };
+  },
+
+  getStore: function () {
+    var settings = {};
+    readAll_("Settings").forEach(function (r) { if (r.key) settings[r.key] = r.value; });
+    return {
+      ok: true,
+      products: strip_(readAll_("Products")),
+      branches: strip_(readAll_("Branches")),
+      coverage: strip_(readAll_("Coverage")),
+      settings: settings,
+      revs: { products: rev_("products"), branches: rev_("branches"), coverage: rev_("coverage"), settings: rev_("settings") },
+    };
+  },
+
+  /** Upsert products by slug. Products are never deleted (hide them instead). */
+  saveProducts: function (d) { return upsert_("Products", "products", "slug", d); },
+  /** Upsert branches by id. */
+  saveBranches: function (d) { return upsert_("Branches", "branches", "id", d); },
+
+  /** Replace the coverage list (explicit owner edit). */
+  saveCoverage: function (d) {
+    if (Number(d.expectedRev) !== rev_("coverage")) return conflict_("coverage");
+    var sh = sheet_("Coverage");
+    var before = {};
+    readAll_("Coverage").forEach(function (r) { before[String(r.pincode)] = String(r.branchId); });
+    var items = d.items || [];
+    var last = sh.getLastRow();
+    if (last > 1) sh.getRange(2, 1, last - 1, sh.getLastColumn()).clearContent();
+    var h = headers_(sh);
+    if (items.length) {
+      sh.getRange(2, 1, items.length, h.length).setValues(items.map(function (it) {
+        it.updatedAt = now_();
+        return h.map(function (k) { return cell_(k, it[k]); });
+      }));
+    }
+    var after = {};
+    items.forEach(function (it) { after[String(it.pincode)] = String(it.branchId); });
+    Object.keys(before).concat(Object.keys(after)).forEach(function (pin, i, all) {
+      if (all.indexOf(pin) !== i) return;
+      if (before[pin] !== after[pin]) audit_("coverage", pin, "branchId", before[pin] || "", after[pin] || "(removed)", d.actor);
+    });
+    return { ok: true, rev: bumpRev_("coverage") };
+  },
+
+  saveSettings: function (d) {
+    if (Number(d.expectedRev) !== rev_("settings")) return conflict_("settings");
+    var rows = readAll_("Settings");
+    var byKey = {};
+    rows.forEach(function (r) { byKey[r.key] = r; });
+    var values = d.values || {};
+    Object.keys(values).forEach(function (k) {
+      var v = typeof values[k] === "object" ? JSON.stringify(values[k]) : String(values[k]);
+      var r = byKey[k];
+      if (r) {
+        if (String(r.value) !== v) {
+          audit_("settings", k, "value", r.value, v, d.actor);
+          writeRow_("Settings", r._row, { key: k, value: v, updatedAt: now_() });
+        }
+      } else {
+        audit_("settings", k, "value", "", v, d.actor);
+        append_("Settings", { key: k, value: v, updatedAt: now_() });
+      }
+    });
+    return { ok: true, rev: bumpRev_("settings") };
+  },
+
+  listOrders: function () {
+    return { ok: true, orders: strip_(readAll_("Orders")) };
+  },
+
+  listLeads: function () {
+    return { ok: true, leads: strip_(readAll_("Leads")) };
+  },
+
+  listAudit: function (d) {
+    var rows = strip_(readAll_("Audit"));
+    if (d.entity) rows = rows.filter(function (r) { return r.entity === d.entity; });
+    if (d.entityId) rows = rows.filter(function (r) { return String(r.entityId) === String(d.entityId); });
+    return { ok: true, audit: rows.slice(-500) };
+  },
+
+  /**
+   * Update one order with optimistic locking. The caller sends the version it
+   * last saw; if someone saved in between, nothing is written and the current
+   * record is returned so the dashboard can show the conflict.
+   */
+  updateOrder: function (d) {
+    var rows = readAll_("Orders");
+    var row = null;
+    for (var i = 0; i < rows.length; i++) if (String(rows[i].orderId) === String(d.orderId)) row = rows[i];
+    if (!row) return { ok: false, error: "Order not found", code: 404 };
+    var current = Number(row.version) || 0;
+    if (Number(d.expectedVersion) !== current) {
+      var c = {}; for (var k in row) if (k !== "_row") c[k] = row[k];
+      return { ok: false, conflict: true, error: "This order was changed by someone else. Reload to see the latest version.", code: 409, order: c };
+    }
+    var ch = d.changes || {};
+    var actor = d.actor || "admin";
+    if (ch.status !== undefined) {
+      if (ORDER_STATUSES.indexOf(ch.status) === -1) return { ok: false, error: "Invalid status", code: 400 };
+      if (ch.status !== row.status) { audit_("order", row.orderId, "status", row.status, ch.status, actor); row.status = ch.status; }
+    }
+    if (ch.paymentStatus !== undefined) {
+      if (PAYMENT_STATUSES.indexOf(ch.paymentStatus) === -1) return { ok: false, error: "Invalid payment status", code: 400 };
+      if (ch.paymentStatus !== row.paymentStatus) { audit_("order", row.orderId, "paymentStatus", row.paymentStatus, ch.paymentStatus, actor); row.paymentStatus = ch.paymentStatus; }
+    }
+    if (ch.branchId !== undefined) {
+      // The website validates coverage before calling; we record what it sends.
+      if (String(ch.branchId) !== String(row.branchId)) {
+        audit_("order", row.orderId, "branch", row.branch || row.branchId, ch.branchName || ch.branchId, actor, ch.reason || "");
+        row.branchId = ch.branchId;
+        row.branch = ch.branchName || ch.branchId;
+        row.assignmentMethod = "manual";
+        row.assignmentNote = ch.reason || "Reassigned in dashboard";
+      }
+    }
+    if (ch.note) {
+      var line = "[" + now_().slice(0, 16).replace("T", " ") + " " + actor + "] " + String(ch.note);
+      row.notes = row.notes ? String(row.notes) + "\n" + line : line;
+      audit_("order", row.orderId, "note", "", String(ch.note), actor);
+    }
+    row.version = current + 1;
+    row.updatedAt = now_();
+    var idx = row._row;
+    writeRow_("Orders", idx, row);
+    var out = {}; for (var k2 in row) if (k2 !== "_row") out[k2] = row[k2];
+    return { ok: true, order: out };
+  },
+
+  // Login rate limiting shared across all server instances.
+  rateCheck: function (d) {
+    var c = CacheService.getScriptCache();
+    var n = Number(c.get("rl_" + d.key) || 0);
+    return { ok: true, count: n };
+  },
+  rateFail: function (d) {
+    var c = CacheService.getScriptCache();
+    var n = Number(c.get("rl_" + d.key) || 0) + 1;
+    c.put("rl_" + d.key, String(n), Number(d.windowSeconds) || 900);
+    return { ok: true, count: n };
+  },
+  rateReset: function (d) {
+    CacheService.getScriptCache().remove("rl_" + d.key);
+    return { ok: true };
+  },
+};
+
+function conflict_(name) {
+  return { ok: false, conflict: true, code: 409, rev: rev_(name), error: "Someone else saved " + name + " since you loaded the page. Reload and try again." };
+}
+
+function upsert_(tab, revName, key, d) {
+  if (Number(d.expectedRev) !== rev_(revName)) return conflict_(revName);
+  var rows = readAll_(tab);
+  var byKey = {};
+  rows.forEach(function (r) { byKey[String(r[key])] = r; });
+  (d.items || []).forEach(function (it) {
+    var k = String(it[key]);
+    if (!k) return;
+    it.updatedAt = now_();
+    var r = byKey[k];
+    if (r) {
+      var changed = TABS[tab].filter(function (c) { return c !== "updatedAt" && String(cellOut_(r[c])) !== String(cellOut_(it[c])); });
+      if (!changed.length) return;
+      changed.forEach(function (c) { audit_(revName, k, c, r[c], cellOut_(it[c]), d.actor); });
+      for (var c2 in r) if (c2 !== "_row" && it[c2] === undefined) it[c2] = r[c2];
+      writeRow_(tab, r._row, it);
+    } else {
+      audit_(revName, k, "created", "", "", d.actor);
+      append_(tab, it);
+    }
+  });
+  return { ok: true, rev: bumpRev_(revName) };
+}
+
+function cellOut_(v) {
+  if (v === undefined || v === null) return "";
+  if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
 }
