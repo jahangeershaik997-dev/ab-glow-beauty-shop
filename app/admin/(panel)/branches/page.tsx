@@ -4,6 +4,7 @@ import { BranchesEditor } from "@/components/admin/BranchesEditor";
 import { CoverageEditor } from "@/components/admin/CoverageEditor";
 import { SettingsEditor } from "@/components/admin/SettingsEditor";
 import { DeliveryCheckTool } from "@/components/admin/DeliveryCheckTool";
+import { PickupPointsEditor } from "@/components/admin/PickupPointsEditor";
 import { SeedButton } from "@/components/admin/SeedButton";
 import { getStaffSession } from "@/lib/admin-guard";
 import { NoAccess, PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
@@ -29,6 +30,12 @@ export default async function BranchesPage() {
       <section className="mt-10">
         <h2 className="mb-3 font-serif text-2xl">Branches</h2>
         <BranchesEditor initial={store.branches} rev={store.revs?.branches ?? 0} canSave={configured && !store.error} />
+      </section>
+
+      <section id="pickup" className="mt-10 scroll-mt-28">
+        <h2 className="mb-1 font-serif text-2xl">Pickup points</h2>
+        <p className="mb-3 text-sm text-muted">Separate from the branches above. Customers see a pickup point only after you set it to Ready.</p>
+        <PickupPointsEditor initial={store.pickupPoints} rev={store.revs?.pickupPoints ?? 0} canSave={configured && !store.error} />
       </section>
 
       <section id="coverage" className="mt-10 scroll-mt-28">

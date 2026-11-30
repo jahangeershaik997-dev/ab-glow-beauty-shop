@@ -78,7 +78,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
                 </div>
                 <p className="mt-1 truncate text-sm text-cream/70">{x.message || "—"}</p>
                 <p className="mt-1 text-xs text-muted">
-                  {x.source} · {fmt(x.createdAt)} · {name(x.assignedTo)}
+                  {x.source}{x.area ? ` · ${x.area}` : ""}{(() => { try { const t = JSON.parse(x.latestUtm || "{}"); return t.utm_campaign ? ` · ${t.utm_campaign}` : ""; } catch { return ""; } })()} · {fmt(x.createdAt)} · {name(x.assignedTo)}
                   {x.nextAction ? ` · Next: ${x.nextAction}${x.nextActionAt ? " (" + fmt(x.nextActionAt) + ")" : ""}` : ""}
                 </p>
               </Card>

@@ -24,6 +24,9 @@ type Enq = {
   notes: string;
   createdBy: string;
   version: number;
+  area?: string;
+  utm?: string;
+  latestUtm?: string;
 };
 
 const STAGES = ["New", "Contacted", "Interested", "Converted", "Closed"];
@@ -68,6 +71,16 @@ export function EnquiryEditor({
   return (
     <Card>
       <p className="text-xs text-muted">Received {fmtIST(e.createdAt)} via {e.source}{e.createdBy && e.createdBy !== "website" ? ` · recorded by ${e.createdBy}` : ""}</p>
+      {(e.area || e.latestUtm || e.utm) && (
+        <p className="mt-1 text-xs text-muted">
+          {e.area ? `Area: ${e.area} · ` : ""}
+          {(() => {
+            const tag = (j?: string) => { try { const t = JSON.parse(j || "{}"); return [t.utm_source, t.utm_medium, t.utm_campaign].filter(Boolean).join(" / "); } catch { return ""; } };
+            const first = tag(e.utm), latest = tag(e.latestUtm);
+            return `Campaign: ${latest || "none"}${first && first !== latest ? ` (first visit: ${first})` : ""}`;
+          })()}
+        </p>
+      )}
       {e.message && <p className="mt-2 whitespace-pre-line text-sm text-cream/85">{e.message}</p>}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">

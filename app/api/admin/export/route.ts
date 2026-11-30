@@ -46,8 +46,8 @@ export async function GET(req: Request) {
     if (!r.ok) return fail(r.error);
     const orders = filterOrders(r.orders, f);
     csv = toCsv(
-      ["Order ID", "Date (UTC)", "Customer", "Phone", "Area", "Address", "Landmark", "Pincode", "Items", "Subtotal", "Delivery fee", "Cold pack", "COD fee", "Discount", "Total", "Payment type", "Payment status", "Branch", "Assignment", "Coupon", "Source", "Order-update consent", "Status", "My share (30%)", "Owner share (70%)", "Notes"],
-      orders.map((o) => [o.orderId, o.createdAt, o.customer, o.phone, o.area, o.address, o.landmark, o.pincode, o.items, o.subtotal, o.deliveryFee, o.coldPackFee, o.codFee, o.discount, o.total, o.paymentType, o.paymentStatus, o.branch, o.assignmentMethod, o.coupon, o.source, o.whatsappConsent ? "Yes" : "No", o.status, o.myShare, o.ownerShare, o.notes]),
+      ["Order ID", "Date (UTC)", "Customer", "Phone", "Area", "Address", "Landmark", "Pincode", "Items", "Subtotal", "Delivery fee", "Cold pack", "COD fee", "Discount", "Total", "Payment type", "Payment status", "Fulfilment", "Pickup charge", "Branch / pickup point", "Assignment", "Coupon", "Source (first touch)", "Latest campaign", "Interested area", "Order-update consent", "Status", "My share (30%)", "Owner share (70%)", "Notes"],
+      orders.map((o) => [o.orderId, o.createdAt, o.customer, o.phone, o.area, o.address, o.landmark, o.pincode, o.items, o.subtotal, o.deliveryFee, o.coldPackFee, o.codFee, o.discount, o.total, o.paymentType, o.paymentStatus, o.fulfilment, o.pickupFee, o.branch, o.assignmentMethod, o.coupon, o.source, o.latestUtm, o.interestedArea, o.whatsappConsent ? "Yes" : "No", o.status, o.myShare, o.ownerShare, o.notes]),
     );
   }
   const name = `abglow-${type}-${new Date().toISOString().slice(0, 10)}.csv`;

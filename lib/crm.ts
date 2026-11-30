@@ -48,6 +48,10 @@ export type Enquiry = {
   createdBy: string;
   updatedAt: string;
   version: number;
+  area: string;
+  /** Campaign tags (JSON) at first visit and at the latest campaign visit. */
+  utm: string;
+  latestUtm: string;
 };
 
 export type FollowUp = {
@@ -109,6 +113,9 @@ export const toEnquiry = (r: Record<string, unknown>): Enquiry => ({
   createdBy: s(r.createdBy),
   updatedAt: s(r.updatedAt),
   version: Number(r.version) || 0,
+  area: s(r.area),
+  utm: s(r.utm),
+  latestUtm: s(r.latestUtm),
 });
 
 export const toFollowUp = (r: Record<string, unknown>): FollowUp => ({

@@ -78,7 +78,8 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
 
   const orders = o.ok ? filterOrders(o.orders, sp) : [];
   const live = orders.filter((x) => x.status !== "Cancelled");
-  const delivered = orders.filter((x) => x.status === "Delivered");
+  // Handed over to the customer: delivered or collected.
+  const delivered = orders.filter((x) => x.status === "Delivered" || x.status === "Collected");
   const collected = live.filter((x) => COLLECTED_PAYMENT.includes(x.paymentStatus));
   const awaiting = (o.ok ? filterOrders(o.orders, { branch: sp.branch }) : []).filter((x) => PENDING_STATUSES.includes(x.status));
   const needsBranch = (o.ok ? o.orders : []).filter((x) => !x.branchId && x.status !== "Cancelled" && x.status !== "Delivered");
@@ -112,7 +113,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
       <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Link href="/admin/enquiries?stage=New"><Stat label="New enquiries" value={String(newEnq.length)} hint={`${enquiries.length} received in period`} /></Link>
         <Link href="/admin/orders"><Stat label="Orders awaiting action" value={String(awaiting.length)} hint="New · Accepted · Packed · Dispatched" /></Link>
-        <Stat label="Delivered order value" value={inr(delivered.reduce((a, x) => a + x.total, 0))} hint={`${delivered.length} delivered in period`} />
+        <Stat label="Delivered / collected value" value={inr(delivered.reduce((a, x) => a + x.total, 0))} hint={`${delivered.length} handed over in period`} />
         <Link href="/admin/follow-ups"><Stat label="Follow-ups due today" value={String(dueToday.length)} hint={`${overdue.length} overdue · ${mine(dueToday) + mine(overdue)} assigned to you`} /></Link>
       </div>
 
@@ -141,6 +142,8 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         <div className="mt-6 grid gap-3 md:grid-cols-2">
           <Table title="Orders by branch (excl. cancelled)" rows={group(live, (x) => branchName(x.branchId, x.branch), (x) => x.total)} />
           <Table title="Orders by source (excl. cancelled)" rows={group(live, (x) => x.source || "direct", (x) => x.total)} />
+          <Table title="Delivery vs pickup (excl. cancelled)" rows={group(live, (x) => (x.fulfilment === "pickup" ? "Pickup" : "Delivery"), (x) => x.total)} />
+          <Table title="Orders by campaign (latest touch)" rows={group(live, (x) => { try { const t = JSON.parse(x.latestUtm || "{}"); return t.utm_campaign || t.utm_source || "none"; } catch { return "none"; } }, (x) => x.total)} />
         </div>
       )}
 

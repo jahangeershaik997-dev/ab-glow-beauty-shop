@@ -43,6 +43,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 <Stat label="Your share (30%)" value={inr(s.myShare)} />
                 <Stat label="Owner share (70%)" value={inr(s.ownerShare)} />
               </div>
+              <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+                <Stat label="Delivery orders" value={String(s.deliveryCount)} hint={inr(s.deliveryValue)} />
+                <Stat label="Pickup orders" value={String(s.pickupCount)} hint={inr(s.pickupValue)} />
+                <Stat label="Delivered" value={String(s.delivered)} />
+                <Stat label="Collected (pickup)" value={String(s.collected)} />
+              </div>
               <Card className="mt-3 text-xs leading-relaxed text-cream/75">
                 <strong className="text-cream">How shares are calculated:</strong> {shareBasis} The shares are on order value, not
                 on money collected. Items {inr(s.itemsValue)} + fees {inr(s.fees)} − discounts {inr(s.discounts)} = {inr(s.orderValue)}.
