@@ -30,7 +30,8 @@ npm run build                # always run before pushing
 | `NEXT_PUBLIC_SITE_URL` | `https://abglow.shop` (used for SEO and the sitemap) |
 | `GOOGLE_SHEET_WEBHOOK_URL` | Apps Script web app URL (`…/exec`). Stores orders, leads, products, branches, settings |
 | `GOOGLE_SHEET_WEBHOOK_SECRET` | Must equal the `SECRET` script property in Apps Script. Required for the dashboard |
-| `ADMIN_PASSWORD` | Owner password for `/admin` (12+ characters) |
+| `ADMIN_PASSWORD` | Password for the **owner** account (username `owner`), 12+ characters |
+| `ADMIN_OWNER_NAME` | Optional display name for the owner (default "Owner") |
 | `ADMIN_SESSION_SECRET` | 32+ random characters used to sign admin sessions. Changing it signs everyone out |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay keys (online payment shows only when these **and** the Sheet are set) |
 | `NEXT_PUBLIC_GA_ID` / `NEXT_PUBLIC_META_PIXEL_ID` | Optional analytics |
@@ -39,7 +40,20 @@ After changing env vars, redeploy (Vercel → Deployments → Redeploy). Generat
 
 Without the Sheet: the shop still works with the built-in products, but checkout offers **only "Order on WhatsApp"** (COD and online orders need somewhere to be saved), the popup is hidden, and `/admin` shows "Setup required".
 
-## Owner dashboard (`/admin`)
+## CRM (`/admin`)
+
+Two roles, enforced on the server for every API call:
+
+- **Owner** (username `owner`, password = `ADMIN_PASSWORD`): everything, including staff accounts, products, branches, delivery settings, reports and CSV export.
+- **Operator** (created by the owner under *Staff*; scrypt-hashed password stored in the Sheet): customers, enquiries, orders and follow-ups.
+
+There is no public registration. Disabling an operator or resetting their password ends their sessions within 30 seconds.
+Customers, enquiries and follow-ups live in the Sheet's Customers, Enquiries and FollowUps tabs. Website orders create or update the customer (matched by 10-digit phone), and website sign-ups become enquiries.
+Nothing is sent to customers automatically. See `docs/STAFF-GUIDE.md` for the day-to-day guide.
+
+**Upgrading the Apps Script to v3:** paste the new `docs/google-sheet-webhook.gs` over the old code, then Deploy → Manage deployments → Edit → Version: *New version* → Deploy. The URL stays the same, and existing rows are kept; new tabs and columns are added automatically.
+
+## Owner dashboard pages
 
 Overview, Orders (status, payment status, branch reassignment, notes, history), Products, Branches & delivery (map pins, pincode coverage, fees, delivery-check tool), Customers & leads, Reports with CSV export.
 
