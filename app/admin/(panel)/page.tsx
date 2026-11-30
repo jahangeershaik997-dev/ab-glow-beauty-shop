@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { scopedLists } from "@/lib/scope-data";
 import { Suspense } from "react";
 import { fetchOrders, filterOrders, COLLECTED_PAYMENT, PENDING_STATUSES } from "@/lib/admin-data";
 import { fetchEnquiries, fetchFollowUps, followUpBucket } from "@/lib/crm";
@@ -64,7 +65,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
       </>
     );
 
-  const [o, e, f] = await Promise.all([fetchOrders(), fetchEnquiries(), fetchFollowUps()]);
+  const { o, e, f } = await scopedLists(session!);
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
   const inRange = (iso: string) => {
     if (!sp.from && !sp.to) return true;
@@ -103,7 +104,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         )}
       </PageTitle>
       <Suspense>
-        <Filters branches={store.branches} />
+        <Filters branches={isOwner ? store.branches : store.branches.filter((b) => b.id === session?.branchId)} />
       </Suspense>
 
       {(!o.ok || !e.ok || !f.ok) && <SheetError error={[!o.ok && o.error, !e.ok && e.error, !f.ok && f.error].filter(Boolean).join(" · ")} />}

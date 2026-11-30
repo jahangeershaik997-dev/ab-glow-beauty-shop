@@ -191,7 +191,7 @@ export function OrderEditor({
               <p className="mt-2 text-xs text-muted">Only branches in this pincode&apos;s delivery zone are listed.</p>
             </>
           ) : (
-            <p className="mt-2 text-xs text-red-300">No branch can serve this pincode&apos;s zone.</p>
+            <p className="mt-2 text-xs text-muted">Only the owner can move an order to another branch.</p>
           )}
         </Card>
 

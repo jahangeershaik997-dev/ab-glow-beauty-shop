@@ -2,6 +2,7 @@ import { getStaffSession } from "@/lib/admin-guard";
 import { sheetConfig } from "@/lib/sheet";
 import { OWNER_NAME, OWNER_USERNAME, fetchStaff, publicStaff } from "@/lib/staff";
 import { StaffManager } from "@/components/admin/crm/StaffManager";
+import { loadStoreFresh } from "@/lib/store";
 import { Card, NoAccess, PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
 
 export default async function StaffPage() {
@@ -13,7 +14,7 @@ export default async function StaffPage() {
         <SetupRequired />
       </>
     );
-  const staff = await fetchStaff();
+  const [staff, store] = await Promise.all([fetchStaff(), loadStoreFresh()]);
   if (!staff) return <SheetError error="Could not read staff accounts." />;
   return (
     <>
@@ -22,7 +23,7 @@ export default async function StaffPage() {
         <p><strong>{OWNER_NAME}</strong> · username <code className="text-gold">{OWNER_USERNAME}</code> · Owner</p>
         <p className="mt-1 text-xs text-muted">The owner password is the ADMIN_PASSWORD setting in Vercel. Change it there.</p>
       </Card>
-      <StaffManager initial={staff.map(publicStaff)} />
+      <StaffManager initial={staff.map(publicStaff)} branches={store.branches.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name }))} />
     </>
   );
 }

@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { scopedLists, assignableFor } from "@/lib/scope-data";
+import { getStaffSession as _gss } from "@/lib/admin-guard";
+
 import { fetchCustomers, normalizeIndianPhone } from "@/lib/crm";
 import { fetchOrders } from "@/lib/admin-data";
 import { sheetConfig } from "@/lib/sheet";
@@ -16,7 +19,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <SetupRequired />
       </>
     );
-  const [c, o, store] = await Promise.all([fetchCustomers(), fetchOrders(), loadStoreFresh()]);
+  const session = (await _gss())!;
+  const [{ c, o }, store] = await Promise.all([scopedLists(session), loadStoreFresh()]);
   const query = q.trim().toLowerCase();
   const phone = normalizeIndianPhone(query);
   const digits = query.replace(/\D/g, "");
@@ -39,7 +43,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <input name="q" defaultValue={q} placeholder="Search name or phone" className="w-full rounded-lg border border-white/15 bg-ink px-3 py-2.5 text-cream outline-none focus:border-gold" />
         <button className="btn-gold-sm">Search</button>
       </form>
-      <AddCustomer branches={store.branches.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name }))} />
+      <AddCustomer branches={store.branches.filter((b) => b.active && (session.role === "owner" || b.id === session.branchId)).map((b) => ({ id: b.id, name: b.name }))} />
       {!c.ok ? (
         <SheetError error={c.error} />
       ) : !c.items.length ? (

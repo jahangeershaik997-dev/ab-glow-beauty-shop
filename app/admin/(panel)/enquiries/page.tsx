@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { scopedLists, assignableFor } from "@/lib/scope-data";
 import { ENQUIRY_STAGES, fetchEnquiries, normalizeIndianPhone } from "@/lib/crm";
 import { getStaffSession } from "@/lib/admin-guard";
 import { sheetConfig } from "@/lib/sheet";
@@ -18,7 +19,8 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
         <SetupRequired />
       </>
     );
-  const [r, staff, session] = await Promise.all([fetchEnquiries(), assignableStaff(), getStaffSession()]);
+  const session = (await getStaffSession())!;
+  const [{ e: r }, staff] = await Promise.all([scopedLists(session), assignableFor(session)]);
   const name = (id: string) => staff.find((s) => s.id === id)?.name || (id ? "Former staff" : "Unassigned");
   const q = (sp.q || "").trim().toLowerCase();
   const phone = normalizeIndianPhone(q);

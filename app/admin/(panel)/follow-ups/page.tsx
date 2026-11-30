@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { scopedLists, assignableFor } from "@/lib/scope-data";
+import { getStaffSession as _gss } from "@/lib/admin-guard";
+
 import { fetchCustomers, fetchEnquiries, fetchFollowUps, followUpBucket } from "@/lib/crm";
 import { getStaffSession } from "@/lib/admin-guard";
 import { sheetConfig } from "@/lib/sheet";
@@ -15,7 +18,8 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
         <SetupRequired />
       </>
     );
-  const [f, c, e, staff, session] = await Promise.all([fetchFollowUps(), fetchCustomers(), fetchEnquiries(), assignableStaff(), getStaffSession()]);
+  const session = (await _gss())!;
+  const [{ f, c, e }, staff] = await Promise.all([scopedLists(session), assignableFor(session)]);
   if (!f.ok) return <SheetError error={f.error} />;
   const cust = new Map((c.ok ? c.items : []).map((x) => [x.phone, x]));
   const enq = new Map((e.ok ? e.items : []).map((x) => [x.id, x]));

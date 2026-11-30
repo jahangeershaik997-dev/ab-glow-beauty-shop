@@ -19,6 +19,7 @@ type Enq = {
   nextAction: string;
   nextActionAt: string;
   customerPhone: string;
+  branchId: string;
   marketingConsent: "Yes" | "No";
   notes: string;
   createdBy: string;
@@ -31,7 +32,11 @@ export function EnquiryEditor({
   enquiry,
   staff,
   existingCustomer,
+  branches = [],
+  isOwner = false,
 }: {
+  branches?: { id: string; name: string }[];
+  isOwner?: boolean;
   enquiry: Enq;
   staff: { id: string; name: string }[];
   existingCustomer: { phone: string; name: string } | null;
@@ -79,6 +84,15 @@ export function EnquiryEditor({
             {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
+        {isOwner ? (
+          <label className="sm:col-span-2">
+            <span className={labelCls}>Branch (decides which branch login sees this)</span>
+            <select className={inputCls} value={f.branchId} onChange={(x) => setF({ ...f, branchId: x.target.value })}>
+              <option value="">Not routed yet (owner only)</option>
+              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </label>
+        ) : null}
         <label><span className={labelCls}>Name</span><input className={inputCls} value={f.name} onChange={(x) => setF({ ...f, name: x.target.value })} /></label>
         <label><span className={labelCls}>Mobile</span><input className={inputCls} inputMode="tel" value={f.phone} onChange={(x) => setF({ ...f, phone: x.target.value })} /></label>
         <label><span className={labelCls}>Next action</span><input className={inputCls} maxLength={200} value={f.nextAction} onChange={(x) => setF({ ...f, nextAction: x.target.value })} /></label>
@@ -93,7 +107,7 @@ export function EnquiryEditor({
         disabled={busy}
         onClick={() =>
           save(
-            { stage: f.stage, assignedTo: f.assignedTo, name: f.name, phone: f.phone, nextAction: f.nextAction, nextActionAt: f.nextActionAt, marketingConsent: f.marketingConsent },
+            { ...(isOwner ? { branchId: f.branchId } : {}), stage: f.stage, assignedTo: f.assignedTo, name: f.name, phone: f.phone, nextAction: f.nextAction, nextActionAt: f.nextActionAt, marketingConsent: f.marketingConsent },
             "enquiry",
           )
         }

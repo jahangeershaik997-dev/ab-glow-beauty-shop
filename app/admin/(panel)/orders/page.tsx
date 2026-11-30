@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { scopedLists, assignableFor } from "@/lib/scope-data";
+import { getStaffSession as _gss } from "@/lib/admin-guard";
+
 import { Suspense } from "react";
 import { fetchOrders, filterOrders, ORDER_STATUSES } from "@/lib/admin-data";
 import { sheetConfig } from "@/lib/sheet";
@@ -16,7 +19,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <SetupRequired />
       </>
     );
-  const [store, r] = await Promise.all([loadStoreFresh(), fetchOrders()]);
+  const session = (await _gss())!;
+  const [store, r] = await Promise.all([loadStoreFresh(), scopedLists(session).then((x) => x.o)]);
+  const branchOpts = session.role === "owner" ? store.branches : store.branches.filter((b) => b.id === session.branchId);
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
   return (
     <>
@@ -24,7 +29,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
         <a href={`/api/admin/export?type=orders${qs ? "&" + qs : ""}`} className="btn-outline min-h-[40px] px-4 text-sm">Export CSV</a>
       </PageTitle>
       <Suspense>
-        <Filters branches={store.branches} showStatus showSearch statuses={ORDER_STATUSES} />
+        <Filters branches={branchOpts} showStatus showSearch statuses={ORDER_STATUSES} />
       </Suspense>
       {!r.ok ? (
         <SheetError error={r.error} />

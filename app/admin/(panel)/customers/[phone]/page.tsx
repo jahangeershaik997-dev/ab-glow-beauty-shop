@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { scopedLists, assignableFor } from "@/lib/scope-data";
+import { getStaffSession as _gss } from "@/lib/admin-guard";
+
 import { notFound } from "next/navigation";
 import { fetchCustomers, fetchEnquiries, fetchFollowUps, followUpBucket, normalizeIndianPhone } from "@/lib/crm";
 import { fetchOrders } from "@/lib/admin-data";
@@ -14,7 +17,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ phone
   if (!sheetConfig().configured) return <SetupRequired />;
   const phone = normalizeIndianPhone(decodeURIComponent((await params).phone));
   if (!phone) notFound();
-  const [c, o, f, e, store, staff] = await Promise.all([fetchCustomers(), fetchOrders(), fetchFollowUps(), fetchEnquiries(), loadStoreFresh(), assignableStaff()]);
+  const session = (await _gss())!;
+  const [{ c, o, f, e }, store, staff] = await Promise.all([scopedLists(session), loadStoreFresh(), assignableFor(session)]);
   if (!c.ok) return <SheetError error={c.error} />;
   const cust = c.items.find((x) => x.phone === phone);
   if (!cust) notFound();
