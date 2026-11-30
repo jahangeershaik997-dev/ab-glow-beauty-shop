@@ -1,3 +1,4 @@
+import { getStaffSession } from "@/lib/admin-guard";
 import { Suspense } from "react";
 import { fetchOrders, filterOrders, shareBasis, summarize } from "@/lib/admin-data";
 import { byBranch } from "@/lib/admin-reports";
@@ -5,9 +6,10 @@ import { sheetConfig } from "@/lib/sheet";
 import { loadStoreFresh } from "@/lib/store";
 import { inr } from "@/lib/format";
 import { Filters } from "@/components/admin/Filters";
-import { Card, Empty, PageTitle, SetupRequired, SheetError, Stat } from "@/components/admin/ui";
+import { Card, Empty, NoAccess, PageTitle, SetupRequired, SheetError, Stat } from "@/components/admin/ui";
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  if ((await getStaffSession())?.role !== "owner") return <NoAccess />;
   const sp = await searchParams;
   if (!sheetConfig().configured)
     return (

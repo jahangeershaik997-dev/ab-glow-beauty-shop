@@ -5,9 +5,11 @@ import { CoverageEditor } from "@/components/admin/CoverageEditor";
 import { SettingsEditor } from "@/components/admin/SettingsEditor";
 import { DeliveryCheckTool } from "@/components/admin/DeliveryCheckTool";
 import { SeedButton } from "@/components/admin/SeedButton";
-import { PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
+import { getStaffSession } from "@/lib/admin-guard";
+import { NoAccess, PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
 
 export default async function BranchesPage() {
+  if ((await getStaffSession())?.role !== "owner") return <NoAccess />;
   const configured = sheetConfig().configured;
   const store = await loadStoreFresh();
   return (

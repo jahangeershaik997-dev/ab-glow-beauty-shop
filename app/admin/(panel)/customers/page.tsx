@@ -1,70 +1,75 @@
-import { fetchLeads, fetchOrders } from "@/lib/admin-data";
-import { customersFromOrders } from "@/lib/admin-reports";
+import Link from "next/link";
+import { fetchCustomers, normalizeIndianPhone } from "@/lib/crm";
+import { fetchOrders } from "@/lib/admin-data";
 import { sheetConfig } from "@/lib/sheet";
+import { loadStoreFresh } from "@/lib/store";
 import { inr } from "@/lib/format";
+import { AddCustomer } from "@/components/admin/crm/AddCustomer";
 import { Badge, Card, Empty, PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
 
-const day = (t: string) => (t ? new Date(t).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" }) : "—");
-
-export default async function CustomersPage() {
+export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q = "" } = await searchParams;
   if (!sheetConfig().configured)
     return (
       <>
-        <PageTitle title="Customers & leads" />
+        <PageTitle title="Customers" />
         <SetupRequired />
       </>
     );
-  const [o, l] = await Promise.all([fetchOrders(), fetchLeads()]);
-  const customers = o.ok ? customersFromOrders(o.orders) : [];
+  const [c, o, store] = await Promise.all([fetchCustomers(), fetchOrders(), loadStoreFresh()]);
+  const query = q.trim().toLowerCase();
+  const phone = normalizeIndianPhone(query);
+  const digits = query.replace(/\D/g, "");
+  const list = !c.ok
+    ? []
+    : c.items
+        .filter((x) => !query || x.name.toLowerCase().includes(query) || (phone ? x.phone === phone : digits.length >= 4 && x.phone.includes(digits)))
+        .sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  const stats = new Map<string, { n: number; v: number }>();
+  if (o.ok) for (const x of o.orders) {
+    const s = stats.get(x.phone) || { n: 0, v: 0 };
+    s.n += 1;
+    if (x.status !== "Cancelled") s.v += x.total;
+    stats.set(x.phone, s);
+  }
   return (
     <>
-      <PageTitle title="Customers & leads" sub="Customers are people who placed an order. Leads are people who submitted the ₹100-off form. Anonymous visitors are not identified.">
-        <div className="flex gap-2">
-          <a className="btn-outline min-h-[40px] px-4 text-sm" href="/api/admin/export?type=customers">Customers CSV</a>
-          <a className="btn-outline min-h-[40px] px-4 text-sm" href="/api/admin/export?type=leads">Leads CSV</a>
-        </div>
-      </PageTitle>
-      <Card className="mb-6 text-sm text-cream/80">
-        Messages are never sent automatically. Contact only people with WhatsApp consent &ldquo;Yes&rdquo;, and honour opt-out requests.
-      </Card>
-
-      <h2 className="mb-3 font-serif text-2xl">Customers ({customers.length})</h2>
-      {!o.ok ? (
-        <SheetError error={o.error} />
-      ) : !customers.length ? (
-        <Empty title="No customers yet">Customers appear here after their first order.</Empty>
+      <PageTitle title="Customers" sub="People who ordered, or whom staff added. Matched by 10-digit mobile number. Website visitors are not tracked." />
+      <form className="mb-4 flex gap-2" action="/admin/customers">
+        <input name="q" defaultValue={q} placeholder="Search name or phone" className="w-full rounded-lg border border-white/15 bg-ink px-3 py-2.5 text-cream outline-none focus:border-gold" />
+        <button className="btn-gold-sm">Search</button>
+      </form>
+      <AddCustomer branches={store.branches.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name }))} />
+      {!c.ok ? (
+        <SheetError error={c.error} />
+      ) : !c.items.length ? (
+        <Empty title="No customers yet">Customers are created automatically from website orders, or added here by staff.</Empty>
+      ) : !list.length ? (
+        <Empty title="No customer matches that search" />
       ) : (
-        <div className="space-y-2">
-          {customers.map((c) => (
-            <Card key={c.phone} className="flex flex-wrap items-center justify-between gap-2 !p-3">
-              <div>
-                <p>{c.name}</p>
-                <p className="text-sm text-muted">+91 {c.phone}{c.areas.length ? ` · ${c.areas.join(", ")}` : ""}</p>
-              </div>
-              <div className="text-right text-sm">
-                <p>{c.orders} order{c.orders > 1 ? "s" : ""} · {inr(c.value)}</p>
-                <p className="text-xs text-muted">Last {day(c.lastOrder)}</p>
-              </div>
-              <Badge tone={c.consent ? "green" : "muted"}>WhatsApp consent: {c.consent ? "Yes" : "No"}</Badge>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      <h2 className="mb-3 mt-10 font-serif text-2xl">Leads {l.ok ? `(${l.leads.length})` : ""}</h2>
-      {!l.ok ? (
-        <SheetError error={l.error} />
-      ) : !l.leads.length ? (
-        <Empty title="No leads yet">Numbers submitted through the first-order popup appear here.</Empty>
-      ) : (
-        <div className="space-y-2">
-          {l.leads.map((x, i) => (
-            <Card key={i} className="flex flex-wrap items-center justify-between gap-2 !p-3 text-sm">
-              <span>+91 {x.phone}</span>
-              <span className="text-muted">{day(x.createdAt)} · {x.source || "direct"}</span>
-              <Badge tone={x.whatsappConsent ? "green" : "muted"}>Consent: {x.whatsappConsent ? "Yes" : "No"}</Badge>
-            </Card>
-          ))}
+        <div className="mt-4 space-y-2">
+          {list.slice(0, 200).map((x) => {
+            const s = stats.get(x.phone);
+            return (
+              <Link key={x.phone} href={`/admin/customers/${x.phone}`} className="block">
+                <Card className="!p-3 hover:border-gold/40">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p>{x.name || "No name"}</p>
+                      <p className="text-sm text-muted">+91 {x.phone}{x.area ? ` · ${x.area}` : ""}</p>
+                    </div>
+                    <div className="text-right text-sm">
+                      <p>{s ? `${s.n} order${s.n > 1 ? "s" : ""} · ${inr(s.v)}` : "No orders yet"}</p>
+                      <div className="mt-1 flex justify-end gap-1">
+                        <Badge tone={x.orderUpdatesConsent === "Yes" ? "green" : "muted"}>Updates {x.orderUpdatesConsent}</Badge>
+                        <Badge tone={x.marketingConsent === "Yes" ? "green" : "muted"}>Marketing {x.marketingConsent}</Badge>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              </Link>
+            );
+          })}
         </div>
       )}
     </>

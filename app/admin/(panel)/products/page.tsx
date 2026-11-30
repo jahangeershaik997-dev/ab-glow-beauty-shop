@@ -1,10 +1,12 @@
 import { sheetConfig } from "@/lib/sheet";
 import { loadStoreFresh } from "@/lib/store";
 import { ProductsEditor } from "@/components/admin/ProductsEditor";
-import { PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
+import { getStaffSession } from "@/lib/admin-guard";
+import { NoAccess, PageTitle, SetupRequired, SheetError } from "@/components/admin/ui";
 import { SeedButton } from "@/components/admin/SeedButton";
 
 export default async function ProductsPage() {
+  if ((await getStaffSession())?.role !== "owner") return <NoAccess />;
   if (!sheetConfig().configured)
     return (
       <>

@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getAdminSession } from "@/lib/admin-guard";
+import { getStaffSession } from "@/lib/admin-guard";
 import { AdminProvider } from "@/components/admin/AdminContext";
 import { AdminNav } from "@/components/admin/AdminNav";
 
-export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false, nocache: true } };
+export const metadata: Metadata = { title: "CRM", robots: { index: false, follow: false, nocache: true } };
 export const dynamic = "force-dynamic";
 
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  const session = await getAdminSession();
+  const session = await getStaffSession();
   if (!session) redirect("/admin/login");
   return (
-    <AdminProvider csrf={session.csrf}>
+    <AdminProvider value={{ csrf: session.csrf, role: session.role, name: session.name, uid: session.uid }}>
       <div className="min-h-screen bg-ink text-cream">
         <AdminNav />
         <main className="mx-auto max-w-6xl px-4 py-6 pb-24">{children}</main>

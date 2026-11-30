@@ -1,101 +1,153 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { fetchOrders, filterOrders, summarize, COLLECTED_PAYMENT } from "@/lib/admin-data";
+import { fetchOrders, filterOrders, COLLECTED_PAYMENT, PENDING_STATUSES } from "@/lib/admin-data";
+import { fetchEnquiries, fetchFollowUps, followUpBucket } from "@/lib/crm";
+import { getStaffSession } from "@/lib/admin-guard";
 import { sheetConfig } from "@/lib/sheet";
 import { loadStoreFresh } from "@/lib/store";
 import { branchIssues } from "@/data/branches";
 import { inr } from "@/lib/format";
 import { Filters } from "@/components/admin/Filters";
-import { Badge, Card, Empty, PageTitle, SetupRequired, SheetError, Stat, statusTone } from "@/components/admin/ui";
+import { Card, Empty, PageTitle, SetupRequired, SheetError, Stat } from "@/components/admin/ui";
 
 type SP = Promise<Record<string, string | undefined>>;
 
-export default async function Overview({ searchParams }: { searchParams: SP }) {
+function Table({ title, rows }: { title: string; rows: { k: string; count: number; value: number }[] }) {
+  return (
+    <Card>
+      <p className="text-sm font-medium">{title}</p>
+      {!rows.length ? (
+        <p className="mt-2 text-sm text-muted">No orders in this period.</p>
+      ) : (
+        <table className="mt-2 w-full text-sm">
+          <thead className="text-left text-xs text-muted">
+            <tr><th className="py-1 font-normal">Name</th><th className="py-1 text-right font-normal">Orders</th><th className="py-1 text-right font-normal">Order value</th></tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {rows.map((r) => (
+              <tr key={r.k} className="border-t border-white/5">
+                <td className="py-1.5">{r.k}</td>
+                <td className="py-1.5 text-right">{r.count}</td>
+                <td className="py-1.5 text-right">{inr(r.value)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
+function group<T>(xs: T[], key: (x: T) => string, val: (x: T) => number) {
+  const m = new Map<string, { k: string; count: number; value: number }>();
+  for (const x of xs) {
+    const k = key(x);
+    const r = m.get(k) || { k, count: 0, value: 0 };
+    r.count += 1;
+    r.value += val(x);
+    m.set(k, r);
+  }
+  return [...m.values()].sort((a, b) => b.value - a.value);
+}
+
+export default async function Dashboard({ searchParams }: { searchParams: SP }) {
   const sp = await searchParams;
+  const session = await getStaffSession();
+  const isOwner = session?.role === "owner";
   const store = await loadStoreFresh();
-  const branches = store.branches.map((b) => ({ id: b.id, name: b.name }));
-  const incomplete = store.branches.filter((b) => b.active && branchIssues(b).length);
-  const unmappedInfo = Object.keys(store.coverage).length;
 
   if (!sheetConfig().configured)
     return (
       <>
-        <PageTitle title="Overview" />
+        <PageTitle title="Dashboard" />
         <SetupRequired />
       </>
     );
 
-  const r = await fetchOrders();
+  const [o, e, f] = await Promise.all([fetchOrders(), fetchEnquiries(), fetchFollowUps()]);
+  const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
+  const inRange = (iso: string) => {
+    if (!sp.from && !sp.to) return true;
+    const t = Date.parse(iso);
+    if (isNaN(t)) return false;
+    if (sp.from && t < Date.parse(`${sp.from}T00:00:00+05:30`)) return false;
+    if (sp.to && t > Date.parse(`${sp.to}T23:59:59.999+05:30`)) return false;
+    return true;
+  };
+
+  const orders = o.ok ? filterOrders(o.orders, sp) : [];
+  const live = orders.filter((x) => x.status !== "Cancelled");
+  const delivered = orders.filter((x) => x.status === "Delivered");
+  const collected = live.filter((x) => COLLECTED_PAYMENT.includes(x.paymentStatus));
+  const awaiting = (o.ok ? filterOrders(o.orders, { branch: sp.branch }) : []).filter((x) => PENDING_STATUSES.includes(x.status));
+  const needsBranch = (o.ok ? o.orders : []).filter((x) => !x.branchId && x.status !== "Cancelled" && x.status !== "Delivered");
+  const enquiries = e.ok ? e.items.filter((x) => inRange(x.createdAt)) : [];
+  const newEnq = (e.ok ? e.items : []).filter((x) => x.stage === "New");
+  const fu = f.ok ? f.items : [];
+  const now = new Date();
+  const dueToday = fu.filter((x) => followUpBucket(x, now) === "today");
+  const overdue = fu.filter((x) => followUpBucket(x, now) === "overdue");
+  const mine = (xs: typeof fu) => xs.filter((x) => x.assignedTo === session?.uid).length;
+  const branchName = (id: string, fallback: string) => store.branches.find((b) => b.id === id)?.name || fallback || "To confirm";
+  const incomplete = store.branches.filter((b) => b.active && branchIssues(b).length);
+
   return (
     <>
-      <PageTitle title="Overview" sub="Recorded orders from the Google Sheet. Cancelled orders are excluded from values." />
+      <PageTitle title="Dashboard" sub={`Real records from the Google Sheet. Times in Asia/Kolkata.`}>
+        {isOwner && (
+          <div className="flex flex-wrap gap-2 text-sm">
+            <a className="btn-outline min-h-[40px] px-4" href={`/api/admin/export?type=orders${qs ? "&" + qs : ""}`}>Orders CSV</a>
+            <a className="btn-outline min-h-[40px] px-4" href="/api/admin/export?type=enquiries">Enquiries CSV</a>
+            <a className="btn-outline min-h-[40px] px-4" href="/api/admin/export?type=customers">Customers CSV</a>
+          </div>
+        )}
+      </PageTitle>
       <Suspense>
-        <Filters branches={branches} />
+        <Filters branches={store.branches} />
       </Suspense>
-      {!r.ok ? (
-        <SheetError error={r.error} />
+
+      {(!o.ok || !e.ok || !f.ok) && <SheetError error={[!o.ok && o.error, !e.ok && e.error, !f.ok && f.error].filter(Boolean).join(" · ")} />}
+
+      <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Link href="/admin/enquiries?stage=New"><Stat label="New enquiries" value={String(newEnq.length)} hint={`${enquiries.length} received in period`} /></Link>
+        <Link href="/admin/orders"><Stat label="Orders awaiting action" value={String(awaiting.length)} hint="New · Accepted · Packed · Dispatched" /></Link>
+        <Stat label="Delivered order value" value={inr(delivered.reduce((a, x) => a + x.total, 0))} hint={`${delivered.length} delivered in period`} />
+        <Link href="/admin/follow-ups"><Stat label="Follow-ups due today" value={String(dueToday.length)} hint={`${overdue.length} overdue · ${mine(dueToday) + mine(overdue)} assigned to you`} /></Link>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Stat label="Order value (all live orders)" value={inr(live.reduce((a, x) => a + x.total, 0))} hint={`${live.length} orders, excl. cancelled`} />
+        <Stat label="Collected revenue" value={inr(collected.reduce((a, x) => a + x.total, 0))} hint="Verified online payments + marked Collected" />
+        <Link href="/admin/orders?branch=_unassigned"><Stat label="Need branch confirmation" value={String(needsBranch.length)} hint="Open orders with no serving branch" /></Link>
+        <Stat label="Cancelled" value={String(orders.length - live.length)} />
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Order value is what customers were charged at checkout. Collected revenue counts only verified online payments and orders a
+        staff member marked &ldquo;Collected&rdquo;. Delivered does not mean paid.
+      </p>
+
+      {o.ok && !o.orders.length && e.ok && !e.items.length ? (
+        <div className="mt-6">
+          <Empty title="No orders or enquiries yet">
+            Website orders and sign-ups appear here automatically. Add Instagram, WhatsApp and walk-in enquiries from the Enquiries tab.
+          </Empty>
+        </div>
       ) : (
-        (() => {
-          const orders = filterOrders(r.orders, sp);
-          const s = summarize(orders);
-          if (!r.orders.length)
-            return (
-              <Empty title="No orders yet">
-                When customers place orders (COD, online or WhatsApp), they appear here. Nothing is shown until real orders exist.
-              </Empty>
-            );
-          return (
-            <>
-              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                <Stat label="Recorded order value" value={inr(s.orderValue)} hint={`${s.liveCount} orders, excl. cancelled`} />
-                <Stat label="Money collected" value={inr(s.collectedValue)} hint={`${s.collectedCount} orders marked ${COLLECTED_PAYMENT.join(" / ")}`} />
-                <Stat label="Pending orders" value={String(s.pending)} hint="New, Accepted, Packed, Dispatched" />
-                <Stat label="Delivered" value={String(s.delivered)} hint={s.cancelled ? `${s.cancelled} cancelled` : undefined} />
-              </div>
-              <p className="mt-3 text-xs text-muted">
-                Order value is what customers were charged at checkout. Money collected counts only orders whose payment status is
-                &ldquo;Paid online&rdquo; (verified Razorpay) or &ldquo;Collected&rdquo; (marked by you). Delivered does not mean paid.
-              </p>
-              <h2 className="mt-8 font-serif text-2xl">Latest orders</h2>
-              <div className="mt-3 space-y-2">
-                {orders.slice(0, 8).map((o) => (
-                  <Link key={o.orderId} href={`/admin/orders/${encodeURIComponent(o.orderId)}`} className="block rounded-lg border border-white/10 bg-ink2 p-3 hover:border-gold/40">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-sm text-gold">{o.orderId}</span>
-                      <Badge tone={statusTone(o.status)}>{o.status}</Badge>
-                    </div>
-                    <div className="mt-1 flex justify-between text-sm text-cream/80">
-                      <span>{o.customer} · {o.branch || "To confirm"}</span>
-                      <span className="tabular-nums">{inr(o.total)}</span>
-                    </div>
-                  </Link>
-                ))}
-                {!orders.length && <Empty title="No orders match these filters" />}
-              </div>
-            </>
-          );
-        })()
+        <div className="mt-6 grid gap-3 md:grid-cols-2">
+          <Table title="Orders by branch (excl. cancelled)" rows={group(live, (x) => branchName(x.branchId, x.branch), (x) => x.total)} />
+          <Table title="Orders by source (excl. cancelled)" rows={group(live, (x) => x.source || "direct", (x) => x.total)} />
+        </div>
       )}
-      <div className="mt-8 grid gap-3 md:grid-cols-2">
-        <Card>
-          <p className="text-sm font-medium">Store locations</p>
-          {incomplete.length ? (
-            <p className="mt-1 text-sm text-cream/75">
-              {incomplete.length} of {store.branches.filter((b) => b.active).length} branches have incomplete location details, so
-              &ldquo;Use my location&rdquo; cannot pick a nearest store yet. <Link href="/admin/branches" className="text-gold underline">Fix in Branches</Link>
-            </p>
-          ) : (
-            <p className="mt-1 text-sm text-cream/75">All active branches have verified locations.</p>
-          )}
-        </Card>
-        <Card>
-          <p className="text-sm font-medium">Delivery coverage</p>
+
+      {isOwner && incomplete.length > 0 && (
+        <Card className="mt-6 border-gold/40">
+          <p className="text-sm font-medium">Store locations incomplete</p>
           <p className="mt-1 text-sm text-cream/75">
-            {unmappedInfo} pincodes have a serving branch. Other pincodes in Hyderabad and Nizamabad ask customers to contact you.{" "}
-            <Link href="/admin/branches#coverage" className="text-gold underline">Manage coverage</Link>
+            {incomplete.map((b) => b.name).join(", ")}: missing verified pins, so &ldquo;Use my location&rdquo; cannot choose a nearest store.
+            Pincodes without a coverage entry ask customers to contact you. <Link href="/admin/branches" className="text-gold underline">Fix in Branches</Link>
           </p>
         </Card>
-      </div>
+      )}
     </>
   );
 }

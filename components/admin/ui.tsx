@@ -90,3 +90,12 @@ export function TextLink({ href, children }: { href: string; children: React.Rea
 export const inputCls =
   "w-full rounded-lg border border-white/15 bg-ink px-3 py-2.5 text-[15px] text-cream outline-none placeholder:text-muted focus:border-gold";
 export const labelCls = "block text-xs text-muted";
+
+export function NoAccess() {
+  return (
+    <Card className="border-gold/40">
+      <p className="font-serif text-2xl text-cream">Owner only</p>
+      <p className="mt-2 text-sm text-cream/75">This section is available to the owner account. Ask the owner if you need a change here.</p>
+    </Card>
+  );
+}
