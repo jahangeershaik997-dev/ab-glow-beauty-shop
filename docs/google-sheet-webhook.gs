@@ -54,7 +54,8 @@ var TABS = {
   ],
   PickupPoints: [
     "id", "slug", "name", "publicName", "area", "pincode", "address", "addressApproved", "lat", "lng", "coordsVerified",
-    "mapsUrl", "phone", "hours", "instructions", "access", "refrigerated", "pickupFee", "coldPackOnPickup", "status", "updatedAt",
+    "mapsUrl", "phone", "hours", "instructions", "access", "refrigerated", "pickupFee", "coldPackOnPickup", "coldPackPickupFee",
+    "operationalConfirmed", "status", "updatedAt",
   ],
   FollowUps: [
     "id", "dueAt", "assignedTo", "note", "status", "customerPhone", "enquiryId",

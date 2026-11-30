@@ -7,9 +7,9 @@ import { parseCoords } from "@/lib/delivery";
 import { useAdminApi } from "./AdminContext";
 import { Badge, Card, inputCls, labelCls } from "./ui";
 
-type Row = Omit<PickupPoint, "lat" | "lng" | "pickupFee"> & { lat: string; lng: string; pickupFee: string; pin: string };
-const toRow = (p: PickupPoint): Row => ({ ...p, lat: p.lat === null ? "" : String(p.lat), lng: p.lng === null ? "" : String(p.lng), pickupFee: p.pickupFee === null ? "" : String(p.pickupFee), pin: "" });
-const fromRow = (r: Row): PickupPoint => ({ ...r, lat: r.lat === "" ? null : Number(r.lat), lng: r.lng === "" ? null : Number(r.lng), pickupFee: r.pickupFee === "" ? null : Number(r.pickupFee) });
+type Row = Omit<PickupPoint, "lat" | "lng" | "pickupFee" | "coldPackPickupFee"> & { lat: string; lng: string; pickupFee: string; coldPackPickupFee: string; pin: string };
+const toRow = (p: PickupPoint): Row => ({ ...p, lat: p.lat === null ? "" : String(p.lat), lng: p.lng === null ? "" : String(p.lng), pickupFee: p.pickupFee === null ? "" : String(p.pickupFee), coldPackPickupFee: p.coldPackPickupFee === null ? "" : String(p.coldPackPickupFee), pin: "" });
+const fromRow = (r: Row): PickupPoint => ({ ...r, lat: r.lat === "" ? null : Number(r.lat), lng: r.lng === "" ? null : Number(r.lng), pickupFee: r.pickupFee === "" ? null : Number(r.pickupFee), coldPackPickupFee: r.coldPackPickupFee === "" ? null : Number(r.coldPackPickupFee) });
 
 export function PickupPointsEditor({ initial, rev: r0, canSave }: { initial: PickupPoint[]; rev: number; canSave: boolean }) {
   const api = useAdminApi();
@@ -73,6 +73,13 @@ export function PickupPointsEditor({ initial, rev: r0, canSave }: { initial: Pic
                   <option value="yes">Yes, charge cold pack</option>
                   <option value="no">No cold-pack fee</option>
                 </select>
+              </label>
+              {p.coldPackOnPickup === "yes" && (
+                <label><span className={labelCls}>Cold-pack fee for pickup (₹)</span><input className={inputCls} inputMode="numeric" value={p.coldPackPickupFee} placeholder="Required" onChange={(e) => set(i, { coldPackPickupFee: e.target.value.replace(/\D/g, "") })} /></label>
+              )}
+              <label className="flex items-start gap-2 text-sm sm:col-span-2">
+                <input type="checkbox" className="mt-0.5 h-4 w-4 accent-gold" checked={p.operationalConfirmed} onChange={(e) => set(i, { operationalConfirmed: e.target.checked })} />
+                Stock is physically in place (creams in the fridge) and someone can confirm and hand over orders. Planned stock is not enough.
               </label>
               <label className="sm:col-span-2"><span className={labelCls}>Exact address (private until approved)</span><input className={inputCls} value={p.address} onChange={(e) => set(i, { address: e.target.value })} /></label>
               <label className="flex items-start gap-2 text-sm sm:col-span-2">

@@ -10,10 +10,21 @@ export type SheetResult<T = Record<string, unknown>> =
   | ({ ok: true } & T)
   | { ok: false; error: string; code?: number; conflict?: boolean; [k: string]: unknown };
 
+/**
+ * Preview isolation: Vercel preview deployments NEVER use the production Sheet, even if the
+ * production variables are also ticked for Preview. A preview only gets storage when the
+ * separate GOOGLE_SHEET_WEBHOOK_URL_PREVIEW / _SECRET_PREVIEW (a TEST Sheet) are set;
+ * otherwise it runs with storage "not connected" (honest setup-required states).
+ */
+export const isPreviewDeployment = () => process.env.VERCEL_ENV === "preview";
+
 export function sheetConfig() {
-  const url = process.env.GOOGLE_SHEET_WEBHOOK_URL || "";
-  const secret = process.env.GOOGLE_SHEET_WEBHOOK_SECRET || "";
-  return { url, secret, configured: !!url && !!secret, urlOnly: !!url && !secret };
+  const preview = isPreviewDeployment();
+  const url = (preview ? process.env.GOOGLE_SHEET_WEBHOOK_URL_PREVIEW : process.env.GOOGLE_SHEET_WEBHOOK_URL) || "";
+  const secret = (preview ? process.env.GOOGLE_SHEET_WEBHOOK_SECRET_PREVIEW : process.env.GOOGLE_SHEET_WEBHOOK_SECRET) || "";
+  // Belt and braces: refuse a preview "test" URL that is identical to production.
+  if (preview && url && url === process.env.GOOGLE_SHEET_WEBHOOK_URL) return { url: "", secret: "", configured: false, urlOnly: false, previewBlocked: true };
+  return { url, secret, configured: !!url && !!secret, urlOnly: !!url && !secret, previewBlocked: false };
 }
 
 export async function callSheet<T = Record<string, unknown>>(

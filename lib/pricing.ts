@@ -40,8 +40,11 @@ export function priceCart(
   // Pickup: no delivery fee; its own pickup charge; cold pack only if the owner decided it applies;
   // no COD handling fee (payment is taken at the counter).
   const deliveryFee = has && !pickup ? s.deliveryFee : 0;
-  const pickupFee = has && pickup ? pickup.pickupFee ?? 0 : 0;
-  const coldPackFee = has && (!pickup || pickup.coldPackOnPickup === "yes") ? s.coldPackFee : 0;
+  // Undecided pickup fees are an error, never silently ₹0 (inactive points can't reach here).
+  if (pickup && (pickup.pickupFee === null || !pickup.coldPackOnPickup || (pickup.coldPackOnPickup === "yes" && pickup.coldPackPickupFee === null)))
+    throw new Error("Pickup fees are not configured for this pickup point.");
+  const pickupFee = has && pickup ? (pickup.pickupFee as number) : 0;
+  const coldPackFee = !has ? 0 : pickup ? (pickup.coldPackOnPickup === "yes" ? (pickup.coldPackPickupFee as number) : 0) : s.coldPackFee;
   const codFee = has && !pickup && opts.payment === "cod" && s.codEnabled ? s.codFee : 0;
   const couponOk =
     !!opts.coupon && opts.coupon.trim().toUpperCase() === site.coupon.code && subtotal >= site.coupon.minSubtotal;

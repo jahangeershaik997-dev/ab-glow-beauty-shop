@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStore } from "@/lib/store";
 import { site } from "@/config/site";
-import { PICKUP_WAIT_NOTE, isPickupPublic, pickupDirections } from "@/data/pickup-points";
+import { PICKUP_WAIT_NOTE, isPickupPublic, pickupDirections, pickupWhatsAppLink, publicPickupView } from "@/data/pickup-points";
 import { inr } from "@/lib/format";
 import { PickupInterestForm } from "@/components/PickupInterestForm";
 
@@ -31,21 +31,28 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function PickupPage({ params }: { params: Promise<{ slug: string }> }) {
   const r = await load((await params).slug);
   if (!r) notFound();
-  const { p, store, live } = r;
+  // Never render private fields: work only from the public view (address/pin only if approved).
+  const { store, live } = r;
+  const p = publicPickupView(r.p);
   const directions = pickupDirections(p);
+  const wa = pickupWhatsAppLink(p, live ? undefined : `Hi, I saw the AB Glow ${p.publicName} banner. I'd like to know about pickup.`);
   if (!live)
     return (
       <section className="container-x max-w-xl py-12 md:py-20">
-        <p className="eyebrow">West Hyderabad</p>
-        <h1 className="h2 mt-3">AB Glow is coming closer to you.</h1>
+        <p className="eyebrow">{p.publicName}</p>
+        <h1 className="h2 mt-3">Your glow, now closer to home.</h1>
+        {p.area && <p className="mt-2 text-cream/70">{p.area}</p>}
         <p className="mt-4 text-cream/80">
-          We&apos;re preparing a way for customers in Kukatpally, KPHB, Miyapur, Gachibowli and Kondapur to get AB Glow more easily.
-          Pickup is <strong>not open yet</strong>. Leave your details and we&apos;ll reply on WhatsApp with what&apos;s available for your area today.
+          We&apos;re getting this pickup point ready. Pickup orders are <strong>not open yet</strong>. Message us on WhatsApp and we&apos;ll tell you what&apos;s available for you today.
         </p>
-        <div className="mt-8"><PickupInterestForm /></div>
+        <a href={wa} target="_blank" rel="noopener" data-wa="pickup" className="btn-gold mt-6 w-full">WhatsApp the pickup point</a>
+        <p className="mt-2 text-center text-sm text-muted">Call or WhatsApp +91 {p.phone.replace(/(\d{5})(\d{5})/, "$1 $2")} · {PICKUP_WAIT_NOTE}</p>
+        <h2 className="mt-10 font-serif text-2xl">Or leave your details</h2>
+        <div className="mt-4"><PickupInterestForm /></div>
         <p className="mt-8 text-sm text-muted">
-          Prefer to chat now? <a className="text-gold underline" href={`https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent("Hi AB Glow, I saw your banner in West Hyderabad.")}`} target="_blank" rel="noopener">WhatsApp us</a>
-          {" "}or <Link className="text-gold underline" href="/shop">browse the creams</Link>.
+          <Link className="text-gold underline" href="/shop">Browse the creams</Link>
+          {" · "}
+          <a className="text-gold underline" href={`https://wa.me/${site.whatsappNumber}`} target="_blank" rel="noopener">Main AB Glow WhatsApp</a>
         </p>
       </section>
     );
@@ -66,7 +73,7 @@ export default async function PickupPage({ params }: { params: Promise<{ slug: s
       </div>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <Link href="/shop" className="btn-gold">Order online</Link>
-        <a href={`https://wa.me/91${p.phone}`} className="btn-outline" target="_blank" rel="noopener">WhatsApp {p.publicName}</a>
+        <a href={wa} className="btn-outline" target="_blank" rel="noopener" data-wa="pickup">WhatsApp the pickup point</a>
       </div>
     </section>
   );

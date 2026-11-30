@@ -26,6 +26,11 @@ function validate(raw: Record<string, unknown>): { ok: true; value: PickupPoint 
     pickupFee = Number(raw.pickupFee);
     if (!Number.isInteger(pickupFee) || pickupFee < 0 || pickupFee > 500) return { ok: false, error: "Pickup charge must be ₹0–500." };
   }
+  let coldPackPickupFee: number | null = null;
+  if (raw.coldPackPickupFee !== "" && raw.coldPackPickupFee !== null && raw.coldPackPickupFee !== undefined) {
+    coldPackPickupFee = Number(raw.coldPackPickupFee);
+    if (!Number.isInteger(coldPackPickupFee) || coldPackPickupFee < 0 || coldPackPickupFee > 200) return { ok: false, error: "Cold-pack fee must be ₹0–200." };
+  }
   const mapsUrl = text(raw.mapsUrl, 500);
   if (mapsUrl && !/^https:\/\/(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i.test(mapsUrl))
     return { ok: false, error: "Maps link must be a Google Maps link." };
@@ -50,6 +55,8 @@ function validate(raw: Record<string, unknown>): { ok: true; value: PickupPoint 
     refrigerated: yn(raw.refrigerated),
     pickupFee,
     coldPackOnPickup: yn(raw.coldPackOnPickup),
+    coldPackPickupFee,
+    operationalConfirmed: raw.operationalConfirmed === true,
     status: raw.status === "ready" || raw.status === "paused" ? raw.status : "proposed",
   };
   if (p.addressApproved && !p.address) return { ok: false, error: "Enter the address before approving it for public use." };
@@ -72,7 +79,7 @@ export async function PUT(req: Request) {
   for (const raw of b.items) {
     const v = validate(raw);
     if (!v.ok) return jsonNoStore({ error: v.error }, 400);
-    rows.push({ ...v.value, lat: v.value.lat ?? "", lng: v.value.lng ?? "", pickupFee: v.value.pickupFee ?? "" });
+    rows.push({ ...v.value, lat: v.value.lat ?? "", lng: v.value.lng ?? "", pickupFee: v.value.pickupFee ?? "", coldPackPickupFee: v.value.coldPackPickupFee ?? "" });
   }
   const r = await callSheet<{ rev: number }>("savePickupPoints", { items: rows, expectedRev: Number(b.expectedRev) || 0, actor: g.session.name });
   if (!r.ok && /Unknown action/i.test(r.error))

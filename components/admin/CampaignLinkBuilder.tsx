@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Card, inputCls, labelCls } from "./ui";
 
 const PAGES = [
-  { path: "/pickup/west-hyderabad", label: "West Hyderabad pickup page (banner)" },
+  { path: "/pickup/kukatpally", label: "Kukatpally pickup page (banner)" },
   { path: "/", label: "Home" },
   { path: "/shop", label: "Shop" },
   { path: "/areas/kukatpally", label: "Kukatpally page (draft)" },

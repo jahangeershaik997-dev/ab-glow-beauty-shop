@@ -113,6 +113,8 @@ export function normPickup(r: Record<string, unknown>): PickupPoint | null {
     refrigerated: yn(r.refrigerated),
     pickupFee: num(r.pickupFee),
     coldPackOnPickup: yn(r.coldPackOnPickup),
+    coldPackPickupFee: num(r.coldPackPickupFee),
+    operationalConfirmed: bool(r.operationalConfirmed),
     status: r.status === "ready" || r.status === "paused" ? r.status : "proposed",
   };
 }
