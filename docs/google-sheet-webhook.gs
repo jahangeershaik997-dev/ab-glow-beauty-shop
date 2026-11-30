@@ -1,5 +1,5 @@
 /**
- * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.1 (CRM + branch logins)
+ * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.2 (CRM + branch logins + fast reads)
  *
  * Stores orders, leads, the product catalogue, branches, delivery coverage,
  * delivery settings and an audit trail in one Google Sheet. The website talks
@@ -98,7 +98,14 @@ function now_() {
 /** Returns the sheet, creating it and adding any missing header columns (never removes). */
 function sheet_(name) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  var sh = ss.getSheetByName(name);
+  if (!sh) {
+    try {
+      sh = ss.insertSheet(name);
+    } catch (e) {
+      sh = ss.getSheetByName(name); // created by a parallel request
+    }
+  }
   var want = TABS[name];
   if (sh.getLastRow() === 0) {
     sh.appendRow(want);
@@ -189,6 +196,17 @@ function doPost(e) {
     return json_({ ok: false, error: s ? "unauthorised" : "SECRET script property is not set", code: s ? 401 : 503 });
   }
 
+  // Reads run without the lock so they don't queue behind each other.
+  // Every write still takes the lock, which is what keeps saves safe.
+  var READS = { getAll: 1, getStore: 1, listOrders: 1, listLeads: 1, listAudit: 1, listStaff: 1,
+    listCustomers: 1, listEnquiries: 1, listFollowUps: 1, couponUsed: 1, rateCheck: 1 };
+  if (READS[action]) {
+    try {
+      return json_(ACTIONS[action](data));
+    } catch (err) {
+      return json_({ ok: false, error: String(err && err.message ? err.message : err), code: 500 });
+    }
+  }
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
@@ -280,6 +298,21 @@ var ACTIONS = {
   },
 
   listStaff: function () { return { ok: true, staff: strip_(readAll_("Staff")) }; },
+
+  /** Everything the dashboard needs in ONE request (much faster than 5–6 separate calls). */
+  getAll: function () {
+    var store = ACTIONS.getStore();
+    var staff = strip_(readAll_("Staff")).map(function (s) { var o = {}; for (var k in s) if (k !== "passwordHash") o[k] = s[k]; return o; });
+    return {
+      ok: true, version: 3.2,
+      orders: strip_(readAll_("Orders")),
+      customers: strip_(readAll_("Customers")),
+      enquiries: strip_(readAll_("Enquiries")),
+      followUps: strip_(readAll_("FollowUps")),
+      staff: staff,
+      store: { products: store.products, branches: store.branches, coverage: store.coverage, settings: store.settings, revs: store.revs },
+    };
+  },
   listCustomers: function () { return { ok: true, customers: strip_(readAll_("Customers")) }; },
   listEnquiries: function () { return { ok: true, enquiries: strip_(readAll_("Enquiries")) }; },
   listFollowUps: function () { return { ok: true, followUps: strip_(readAll_("FollowUps")) }; },
