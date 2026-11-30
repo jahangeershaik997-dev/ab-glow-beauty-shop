@@ -46,7 +46,7 @@ export default async function Home() {
               Where glow meets <em className="text-gold">true beauty.</em>
             </h1>
             <p className="mt-6 max-w-md text-[17px] leading-relaxed text-cream/75">
-              {site.trademark}. Fresh skincare made in small batches, packed cold and delivered to your door the same day.
+              {site.trademark}. Premium night creams, each with a free Ayurvedic soap, stored cold and delivered to your door.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/shop" className="btn-gold">Shop the creams</Link>
@@ -54,16 +54,20 @@ export default async function Home() {
             </div>
           </div>
           <div className="relative mx-auto w-full max-w-md">
-            <div className="aspect-[4/5] rounded-[2rem] border border-gold/25 bg-ink2 p-8">
-              <svg viewBox="0 0 300 375" className="h-full w-full" role="img" aria-label="AB Glow cream jar">
-                <circle cx="150" cy="170" r="120" fill="none" stroke="#D4AF61" strokeOpacity=".25" />
-                <circle cx="150" cy="170" r="90" fill="none" stroke="#D4AF61" strokeOpacity=".15" />
-                <rect x="80" y="160" width="140" height="34" rx="6" fill="#D4AF61" />
-                <rect x="70" y="194" width="160" height="110" rx="14" fill="#F4EFE6" />
-                <rect x="70" y="228" width="160" height="40" fill="#0B0F1A" />
-                <text x="150" y="254" textAnchor="middle" fontFamily="Georgia, serif" fontSize="18" letterSpacing="3" fill="#D4AF61">AB GLOW</text>
-              </svg>
-            </div>
+            <Link href="/product/golden-edition" className="group relative block aspect-[4/5] overflow-hidden rounded-[2rem] border border-gold/30">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/products/ab-golden-edition-cream.jpg"
+                alt="AB Glow Golden Edition Cream, our best seller"
+                className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+                fetchPriority="high"
+              />
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/70 to-transparent p-6 pt-16">
+                <span className="block text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">Best seller</span>
+                <span className="mt-1 block font-serif text-2xl text-cream">Golden Edition Cream</span>
+                <span className="mt-1 block text-sm text-cream/75">Free Ayurvedic soap included</span>
+              </span>
+            </Link>
             <p className="absolute -bottom-4 left-6 rounded-full border border-gold/40 bg-ink px-4 py-2 text-xs text-cream/85">
               From ₹500 · 50 g
             </p>
