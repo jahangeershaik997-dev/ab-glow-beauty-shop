@@ -26,7 +26,7 @@ export default async function LoginPage() {
               {cfg.problems.map((p) => <li key={p}>{p}</li>)}
             </ul>
             <p className="mt-3 text-cream/75">
-              Add <code className="text-gold">ADMIN_PASSWORD</code> (12+ characters) and <code className="text-gold">ADMIN_SESSION_SECRET</code> (32+ random
+              Add <code className="text-gold">ADMIN_PASSWORD</code> (a PIN of 6+ digits, or 12+ characters) and <code className="text-gold">ADMIN_SESSION_SECRET</code> (32+ random
               characters) in Vercel → Settings → Environment Variables, then redeploy.
             </p>
           </div>

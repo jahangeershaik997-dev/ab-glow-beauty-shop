@@ -23,7 +23,10 @@ export function authConfig() {
   const secret = process.env.ADMIN_SESSION_SECRET || "";
   const problems: string[] = [];
   if (!password) problems.push("ADMIN_PASSWORD is not set");
-  else if (password.length < 12) problems.push("ADMIN_PASSWORD must be at least 12 characters");
+  // Either a 12+ character password, or a PIN of at least 6 digits (logins are locked for
+  // 1 hour after 5 wrong attempts, see lib/rate-limit.ts).
+  else if (!/^\d{6,}$/.test(password) && password.length < 12)
+    problems.push("ADMIN_PASSWORD must be a PIN of at least 6 digits, or a password of at least 12 characters");
   if (!secret) problems.push("ADMIN_SESSION_SECRET is not set");
   else if (secret.length < 32) problems.push("ADMIN_SESSION_SECRET must be at least 32 characters");
   return { ok: problems.length === 0, problems };

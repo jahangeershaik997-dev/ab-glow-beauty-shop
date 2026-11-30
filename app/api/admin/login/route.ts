@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   // Limit per IP and per username, so one attacker can't lock everyone out or spread guesses.
   const keys = [clientIp(req), `user:${username}`];
   for (const k of keys)
-    if (await isBlocked(k)) return NextResponse.json({ error: "Too many attempts. Try again in 15 minutes." }, { status: 429, headers: H });
+    if (await isBlocked(k)) return NextResponse.json({ error: "Too many attempts. This login is locked for up to 1 hour." }, { status: 429, headers: H });
 
   const r = await authenticate(username, String(body.password || ""), () => checkPassword(String(body.password || "")));
   if (!r.ok) {

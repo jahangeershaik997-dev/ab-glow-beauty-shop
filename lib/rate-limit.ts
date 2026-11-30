@@ -8,6 +8,9 @@ import { callSheet, sheetConfig } from "./sheet";
  */
 const MAX = 5;
 const WINDOW_S = 15 * 60;
+/** Per-username lockout is longer (1 hour), so a short PIN cannot be guessed from many IPs. */
+const USER_WINDOW_S = 60 * 60;
+const windowFor = (raw: string) => (raw.startsWith("user:") ? USER_WINDOW_S : WINDOW_S);
 const mem = new Map<string, { n: number; until: number }>();
 
 async function digest(ip: string) {
@@ -30,8 +33,8 @@ export async function recordFailure(ip: string) {
   const key = await digest(ip);
   const m = mem.get(key);
   const now = Date.now();
-  mem.set(key, m && m.until > now ? { n: m.n + 1, until: m.until } : { n: 1, until: now + WINDOW_S * 1000 });
-  if (sheetConfig().configured) await callSheet("rateFail", { key, windowSeconds: WINDOW_S }, { timeoutMs: 6000 });
+  mem.set(key, m && m.until > now ? { n: m.n + 1, until: m.until } : { n: 1, until: now + windowFor(ip) * 1000 });
+  if (sheetConfig().configured) await callSheet("rateFail", { key, windowSeconds: windowFor(ip) }, { timeoutMs: 6000 });
 }
 
 export async function resetFailures(ip: string) {
