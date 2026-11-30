@@ -3,7 +3,7 @@ import { jsonNoStore, readJson, sheetFailure, storageMissing } from "@/lib/admin
 import { createRecord, newId } from "@/lib/crm";
 import { OWNER_USERNAME, fetchStaff, hashPassword, passwordProblem, publicStaff, refreshStaff } from "@/lib/staff";
 
-const MAX_OPERATORS = 5;
+const MAX_OPERATORS = 10; // one per branch (7) plus spares
 
 /** Owner only: list staff accounts (password hashes never leave the server). */
 export async function GET(req: Request) {
