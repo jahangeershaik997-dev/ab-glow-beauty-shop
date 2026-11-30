@@ -1,5 +1,5 @@
 /**
- * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.3 (CRM + branch logins + fast reads + pickup points + campaigns)
+ * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.3 (CRM + branch logins + fast reads + pickup points + campaigns + faster writes)
  *
  * Stores orders, leads, the product catalogue, branches, delivery coverage,
  * delivery settings and an audit trail in one Google Sheet. The website talks
@@ -102,7 +102,9 @@ function now_() {
 }
 
 /** Returns the sheet, creating it and adding any missing header columns (never removes). */
+var SH_ = {}, HDR_ = {};
 function sheet_(name) {
+  if (SH_[name]) return SH_[name];
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(name);
   if (!sh) {
@@ -113,19 +115,55 @@ function sheet_(name) {
     }
   }
   var want = TABS[name];
+  SH_[name] = sh;
   if (sh.getLastRow() === 0) {
     sh.appendRow(want);
     sh.setFrozenRows(1);
     return sh;
   }
-  var have = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  // Header check is cached for 6 hours so normal requests skip it (speed).
+  var cache = CacheService.getScriptCache();
+  var ck = "hdrok_" + name + "_" + want.length;
+  if (cache.get(ck)) return sh;
+  var have = headers_(sh);
   var missing = want.filter(function (c) { return have.indexOf(c) === -1; });
-  if (missing.length) sh.getRange(1, have.length + 1, 1, missing.length).setValues([missing]);
+  if (missing.length) {
+    sh.getRange(1, have.length + 1, 1, missing.length).setValues([missing]);
+    delete HDR_[sh.getName()];
+  }
+  cache.put(ck, "1", 21600);
   return sh;
 }
 
 function headers_(sh) {
-  return sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  var n = sh.getName();
+  if (!HDR_[n]) HDR_[n] = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+  return HDR_[n];
+}
+
+/** Read ONE column (fast lookups instead of reading the whole tab). Returns [{row, v}]. */
+function col_(name, col) {
+  var sh = sheet_(name);
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var j = headers_(sh).indexOf(col);
+  if (j === -1) return [];
+  return sh.getRange(2, j + 1, last - 1, 1).getValues().map(function (r, i) { return { row: i + 2, v: String(r[0]) }; });
+}
+
+/** Read one row as an object. */
+function row_(name, rowIndex) {
+  var sh = sheet_(name);
+  var h = headers_(sh);
+  var r = sh.getRange(rowIndex, 1, 1, h.length).getValues()[0];
+  var o = { _row: rowIndex };
+  h.forEach(function (k, j) { o[k] = r[j] instanceof Date ? r[j].toISOString() : r[j]; });
+  return o;
+}
+
+function findRow_(name, col, value) {
+  var hits = col_(name, col).filter(function (x) { return x.v === String(value); });
+  return hits.length ? row_(name, hits[hits.length - 1].row) : null;
 }
 
 function cell_(col, v) {
@@ -215,7 +253,7 @@ function doPost(e) {
   }
   var lock = LockService.getScriptLock();
   try {
-    lock.waitLock(20000);
+    lock.waitLock(8000); // fail fast; the website retries instead of hanging
   } catch (err) {
     return json_({ ok: false, error: "Sheet is busy, please retry", code: 503 });
   }
@@ -250,16 +288,13 @@ var ACTIONS = {
   appendOrder: function (d) {
     var o = d.order || d;
     if (!o.orderId) return { ok: false, error: "orderId required", code: 400 };
-    var rows = readAll_("Orders");
     // A retried submission (same idempotency key, or same payment id) returns the original order.
-    for (var i = 0; i < rows.length; i++) {
-      var r = rows[i];
-      if ((o.idempotencyKey && String(r.idempotencyKey) === String(o.idempotencyKey)) ||
-          (o.paymentId && String(r.paymentId) === String(o.paymentId))) {
-        return { ok: true, duplicate: true, orderId: String(r.orderId), branch: r.branch, total: r.total };
-      }
-      if (String(r.orderId) === String(o.orderId)) return { ok: false, error: "Duplicate orderId", code: 409 };
-    }
+    // Only the three key columns are read, not the whole Orders tab.
+    var dup = (o.idempotencyKey && findRow_("Orders", "idempotencyKey", o.idempotencyKey)) ||
+      (o.paymentId && findRow_("Orders", "paymentId", o.paymentId));
+    if (dup) return { ok: true, duplicate: true, orderId: String(dup.orderId), branch: dup.branch, total: dup.total };
+    if (col_("Orders", "orderId").some(function (x) { return x.v === String(o.orderId); }))
+      return { ok: false, error: "Duplicate orderId", code: 409 };
     o.version = 1;
     o.updatedAt = now_();
     if (!o.status) o.status = "New";
@@ -352,9 +387,7 @@ var ACTIONS = {
     var tab = d.tab;
     if (!KEYS[tab]) return { ok: false, error: "Unknown tab", code: 400 };
     var key = KEYS[tab];
-    var rows = readAll_(tab);
-    var row = null;
-    for (var i = 0; i < rows.length; i++) if (String(rows[i][key]) === String(d.key)) row = rows[i];
+    var row = findRow_(tab, key, d.key);
     if (!row) return { ok: false, error: "Not found", code: 404 };
     var current = Number(row.version) || 0;
     var clean = function (r) { var o = {}; for (var k in r) if (k !== "_row" && k !== "passwordHash") o[k] = r[k]; return o; };
@@ -383,9 +416,9 @@ var ACTIONS = {
   couponUsed: function (d) {
     var phone = String(d.phone || "").replace(/\D/g, "").slice(-10);
     if (!phone) return { used: false };
-    var used = readAll_("Orders").some(function (r) {
-      return String(r.phone).replace(/\D/g, "").slice(-10) === phone && String(r.coupon || "").length > 0 &&
-        String(r.status).toLowerCase() !== "cancelled";
+    var ph = col_("Orders", "phone"), cp = col_("Orders", "coupon"), st = col_("Orders", "status");
+    var used = ph.some(function (x, i) {
+      return x.v.replace(/\D/g, "").slice(-10) === phone && cp[i] && cp[i].v.length > 0 && st[i] && st[i].v.toLowerCase() !== "cancelled";
     });
     return { ok: true, used: used };
   },
@@ -479,9 +512,7 @@ var ACTIONS = {
    * record is returned so the dashboard can show the conflict.
    */
   updateOrder: function (d) {
-    var rows = readAll_("Orders");
-    var row = null;
-    for (var i = 0; i < rows.length; i++) if (String(rows[i].orderId) === String(d.orderId)) row = rows[i];
+    var row = findRow_("Orders", "orderId", d.orderId);
     if (!row) return { ok: false, error: "Order not found", code: 404 };
     var current = Number(row.version) || 0;
     if (Number(d.expectedVersion) !== current) {
@@ -588,9 +619,7 @@ function Utilities_id_() {
 function upsertCustomerFromOrder_(o) {
   var phone = String(o.phone || "").replace(/\D/g, "").slice(-10);
   if (phone.length !== 10) return;
-  var rows = readAll_("Customers");
-  var row = null;
-  for (var i = 0; i < rows.length; i++) if (String(rows[i].phone) === phone) row = rows[i];
+  var row = findRow_("Customers", "phone", phone);
   var orderUpd = String(o.orderUpdatesConsent || o.whatsappConsent || "No") === "Yes" ? "Yes" : "No";
   var mkt = String(o.marketingConsent) === "Yes";
   if (!row) {
