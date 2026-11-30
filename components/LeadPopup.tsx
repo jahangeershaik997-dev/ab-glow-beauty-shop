@@ -10,7 +10,7 @@ import { CloseIcon } from "./Icons";
 
 const KEY = "ab_lead_done";
 
-export function LeadPopup() {
+export function LeadPopup({ enabled = true }: { enabled?: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [phone, setPhone] = useState("");
@@ -21,7 +21,7 @@ export function LeadPopup() {
   const blocked = ["/checkout", "/cart"].includes(path) || path.startsWith("/order");
 
   useEffect(() => {
-    if (!site.leadPopup.enabled || blocked || getLS(KEY, false)) return;
+    if (!enabled || !site.leadPopup.enabled || blocked || getLS(KEY, false)) return;
     let fired = false;
     const show = () => {
       if (fired || getLS(KEY, false)) return;
@@ -40,7 +40,7 @@ export function LeadPopup() {
       window.removeEventListener("scroll", onScroll);
     };
     return cleanup;
-  }, [blocked]);
+  }, [blocked, enabled]);
 
   const close = () => {
     setLS(KEY, true);

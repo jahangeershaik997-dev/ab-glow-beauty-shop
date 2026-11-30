@@ -1,8 +1,10 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/config/site";
-import { visibleProducts } from "@/data/products";
+import { visible } from "@/data/products";
+import { getStore } from "@/lib/store";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const visibleProducts = visible((await getStore()).products);
   const now = new Date();
   const pages = ["", "/shop", "/stores", "/privacy", "/terms", "/refund"].map((p) => ({
     url: site.url + p,

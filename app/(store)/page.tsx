@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { site } from "@/config/site";
-import { visibleProducts, products } from "@/data/products";
-import { branches } from "@/data/branches";
+import { visible } from "@/data/products";
+import { getStore } from "@/lib/store";
 import { Reveal } from "@/components/Reveal";
 import { ProductPicker } from "@/components/ProductPicker";
 import { StoreCard } from "@/components/StoreCard";
@@ -19,8 +19,11 @@ const steps = [
   { n: "03", t: "Glow", d: "Use every night. Keep your cream refrigerated and enjoy a fresh, healthy-looking glow." },
 ];
 
-export default function Home() {
-  const creams = products.filter((p) => p.category === "creams" && !p.hidden);
+export default async function Home() {
+  const { products, branches } = await getStore();
+  const creams = products.filter((p) => p.category === "creams" && !p.hidden && p.price !== null);
+  const visibleProducts = visible(products);
+  const activeBranches = branches.filter((b) => b.active);
   return (
     <>
       {/* Hero */}
@@ -78,7 +81,7 @@ export default function Home() {
         <div className="container-x">
           <Reveal>
             <p className="eyebrow !text-[#9a7a35]">Choose your glow</p>
-            <h2 className="h2 mt-3 text-ink">Five creams. One ritual.</h2>
+            <h2 className="h2 mt-3 text-ink">Our creams. One ritual.</h2>
             <p className="mt-4 max-w-lg text-ink/70">Every AB Glow cream comes in a 50 g jar. Pick the one that suits your routine.</p>
           </Reveal>
           <Reveal delay={100} className="mt-10">
@@ -137,13 +140,13 @@ export default function Home() {
         <div className="container-x">
           <Reveal>
             <p className="eyebrow !text-[#9a7a35]">Visit us</p>
-            <h2 className="h2 mt-3 text-ink">7 stores, open for you.</h2>
+            <h2 className="h2 mt-3 text-ink">{activeBranches.length} stores, open for you.</h2>
           </Reveal>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {branches.slice(0, 3).map((b) => <StoreCard key={b.id} b={b} />)}
+            {activeBranches.slice(0, 3).map((b) => <StoreCard key={b.id} b={b} />)}
           </div>
           <div className="mt-8 text-center">
-            <Link href="/stores" className="btn-outline-dark">See all 7 stores</Link>
+            <Link href="/stores" className="btn-outline-dark">See all {activeBranches.length} stores</Link>
           </div>
         </div>
       </section>

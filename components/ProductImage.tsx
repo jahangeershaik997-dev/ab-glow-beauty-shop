@@ -3,6 +3,15 @@ import type { Product } from "@/data/products";
 
 /** Real photo if `image` is set, otherwise a gold-on-dark jar placeholder. */
 export function ProductImage({ p, priority = false, sizes = "(max-width: 768px) 50vw, 25vw" }: { p: Product; priority?: boolean; sizes?: string }) {
+  if (p.image && /^https:\/\//.test(p.image)) {
+    // Remote image URL validated in the dashboard. Plain <img> so any host works.
+    return (
+      <div className="relative aspect-square overflow-hidden bg-ink2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={p.image} alt={`${p.name} ${p.size}`} loading={priority ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      </div>
+    );
+  }
   if (p.image) {
     return (
       <div className="relative aspect-square overflow-hidden bg-ink2">

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getProduct, visibleProducts, categories } from "@/data/products";
+import { findProduct, visible, categories } from "@/data/products";
+import { getStore } from "@/lib/store";
 import { site } from "@/config/site";
 import { inr } from "@/lib/format";
 import { ProductImage } from "@/components/ProductImage";
@@ -9,12 +10,14 @@ import { AddToCart } from "@/components/AddToCart";
 import { DeliveryCheck } from "@/components/DeliveryCheck";
 import { ProductCard } from "@/components/ProductCard";
 
-export function generateStaticParams() {
-  return visibleProducts.map((p) => ({ slug: p.slug }));
+export const dynamicParams = true;
+
+export async function generateStaticParams() {
+  return visible((await getStore()).products).map((p) => ({ slug: p.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = getProduct((await params).slug);
+  const p = findProduct((await getStore()).products, (await params).slug);
   if (!p) return {};
   return {
     title: `${p.name} ${p.size}`,
@@ -25,9 +28,10 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
-  const p = getProduct((await params).slug);
+  const all = visible((await getStore()).products);
+  const p = findProduct(all, (await params).slug);
   if (!p) notFound();
-  const others = visibleProducts.filter((x) => x.slug !== p.slug && x.category === p.category).slice(0, 4);
+  const others = all.filter((x) => x.slug !== p.slug && x.category === p.category).slice(0, 4);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",

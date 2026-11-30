@@ -9,6 +9,7 @@ export async function POST(req: Request) {
   if (!body) return NextResponse.json({ error: "Bad request" }, { status: 400 });
   const v = await validateCheckout({ ...body, payment: "online" });
   if ("error" in v) return NextResponse.json({ error: v.error }, { status: 400 });
+  if (!v.branch) return NextResponse.json({ error: "Delivery to this pincode needs confirmation first." }, { status: 400 });
 
   const rzp = new Razorpay({
     key_id: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID!,
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
       amount: v.priced.total * 100,
       currency: "INR",
       receipt: `web_${Date.now()}`,
-      notes: { phone: v.phone, branch: v.branch.name },
+      notes: { phone: v.phone, branch: v.branch?.name || "" },
     });
     return NextResponse.json({
       orderId: order.id,

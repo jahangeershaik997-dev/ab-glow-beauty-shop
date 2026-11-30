@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { visibleProducts } from "@/data/products";
+import { visible } from "@/data/products";
+import { getStore } from "@/lib/store";
 import { ShopGrid } from "@/components/ShopGrid";
 
 export const metadata: Metadata = {
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/shop" },
 };
 
-export default function ShopPage() {
+export default async function ShopPage() {
+  const visibleProducts = visible((await getStore()).products);
   return (
     <section className="container-x py-10 md:py-16">
       <p className="eyebrow">Shop</p>

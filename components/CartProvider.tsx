@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { getProduct } from "@/data/products";
+import { findProduct } from "@/data/products";
+import { useStore } from "./StoreProvider";
 import type { CartLine } from "@/lib/pricing";
 import { getLS, setLS } from "@/lib/storage";
 import { track } from "@/lib/analytics";
@@ -22,9 +23,11 @@ const KEY = "ab_cart_v1";
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
+  const { products } = useStore();
 
   useEffect(() => {
-    setLines(getLS<CartLine[]>(KEY, []).filter((l) => getProduct(l.slug)));
+    setLines(getLS<CartLine[]>(KEY, []).filter((l) => findProduct(products, l.slug)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     setReady(true);
   }, []);
 
@@ -33,7 +36,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [lines, ready]);
 
   const add = useCallback((slug: string, qty = 1) => {
-    const p = getProduct(slug);
+    const p = findProduct(products, slug);
     if (!p || p.price === null || p.status !== "available") return;
     track.addToCart({ slug, name: p.name, price: p.price, qty });
     setLines((cur) => {
@@ -41,7 +44,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (ex) return cur.map((l) => (l.slug === slug ? { ...l, qty: Math.min(20, l.qty + qty) } : l));
       return [...cur, { slug, qty }];
     });
-  }, []);
+  }, [products]);
 
   const setQty = useCallback((slug: string, qty: number) => {
     setLines((cur) =>

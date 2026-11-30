@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { site } from "@/config/site";
-import { getProduct } from "@/data/products";
+import { findProduct } from "@/data/products";
+import { useStore } from "./StoreProvider";
 import { priceCart } from "@/lib/pricing";
 import { inr } from "@/lib/format";
 import { useCart } from "./CartProvider";
@@ -10,7 +11,8 @@ import { ProductImage } from "./ProductImage";
 
 export function CartView() {
   const { lines, setQty, remove, ready } = useCart();
-  const priced = priceCart(lines, { payment: "online" });
+  const store = useStore();
+  const priced = priceCart(store, lines, { payment: "online" });
 
   if (!ready) return <div className="container-x min-h-[60vh] py-16" />;
   if (!priced.lines.length)
@@ -28,7 +30,7 @@ export function CartView() {
         <h1 className="h2">Cart</h1>
         <ul className="mt-8 divide-y divide-white/10 border-y border-white/10">
           {priced.lines.map((l) => {
-            const p = getProduct(l.slug)!;
+            const p = findProduct(store.products, l.slug)!;
             return (
               <li key={l.slug} className="flex gap-4 py-5">
                 <Link href={`/product/${l.slug}`} className="w-24 shrink-0 overflow-hidden rounded-lg">

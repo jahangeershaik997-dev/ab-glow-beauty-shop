@@ -1,5 +1,5 @@
 /* AB Glow service worker: offline shell + cache-first for static assets. */
-const VERSION = "ab-v1";
+const VERSION = "ab-v2";
 const SHELL = ["/", "/shop", "/stores", "/offline.html", "/icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {
@@ -15,7 +15,9 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (req.method !== "GET" || url.origin !== location.origin) return;
+  // Never cache admin, API, or customer-specific pages.
+  if (/^\/(api|admin|cart|checkout|order)(\/|$)/.test(url.pathname)) return;
 
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/products/")) {
     e.respondWith(
@@ -28,7 +30,9 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  if (req.mode === "navigate") {
+  // Only public storefront pages are cached for offline use.
+  const cacheable = /^\/($|shop$|stores$|product\/[a-z0-9-]+$|privacy$|terms$|refund$)/.test(url.pathname);
+  if (req.mode === "navigate" && cacheable) {
     e.respondWith(
       fetch(req)
         .then((res) => {

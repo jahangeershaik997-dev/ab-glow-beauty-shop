@@ -2,14 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Cormorant_Garamond, Inter } from "next/font/google";
 import "./globals.css";
 import { site } from "@/config/site";
-import { CartProvider } from "@/components/CartProvider";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
-import { StickyOrder } from "@/components/StickyOrder";
-import { LeadPopup } from "@/components/LeadPopup";
-import { InstallPrompt } from "@/components/InstallPrompt";
-import { Analytics } from "@/components/Analytics";
-import { ClientBoot } from "@/components/ClientBoot";
 
 const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-serif", display: "swap" });
 const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
@@ -57,19 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en-IN" className={`${serif.variable} ${sans.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        <CartProvider>
-          <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-gold focus:px-3 focus:py-2 focus:text-ink">
-            Skip to content
-          </a>
-          <Header />
-          <main id="main">{children}</main>
-          <Footer />
-          <StickyOrder />
-          <LeadPopup />
-          <InstallPrompt />
-        </CartProvider>
-        <ClientBoot />
-        <Analytics />
+        {children}
       </body>
     </html>
   );

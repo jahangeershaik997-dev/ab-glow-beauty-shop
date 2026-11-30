@@ -11,6 +11,7 @@ import { whatsappOrderText, waLink, makeOrderId, type Customer } from "@/lib/ord
 import { getLS, getUtm, setLS } from "@/lib/storage";
 import { track } from "@/lib/analytics";
 import { useCart } from "./CartProvider";
+import { useStore } from "./StoreProvider";
 import { DeliveryCheck, type DeliveryState } from "./DeliveryCheck";
 import { Row } from "./CartView";
 
@@ -36,11 +37,12 @@ function loadRazorpay() {
 export function CheckoutForm() {
   const router = useRouter();
   const { lines, ready, clear } = useCart();
+  const store = useStore();
   const [rzpOn, setRzpOn] = useState<boolean | null>(null);
   const [payment, setPayment] = useState<PaymentType>("online");
   const [f, setF] = useState({ name: "", phone: "", address: "", landmark: "", area: "" });
   const [consent, setConsent] = useState(true);
-  const [delivery, setDelivery] = useState<DeliveryState>({ pincode: "", result: null, coords: null });
+  const [delivery, setDelivery] = useState<DeliveryState>({ pincode: "", mode: "pincode", result: null, coords: null });
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<string | null>(null);
   const [couponMsg, setCouponMsg] = useState("");
@@ -58,7 +60,13 @@ export function CheckoutForm() {
     if (saved) setF(saved);
   }, []);
 
-  const priced = useMemo(() => priceCart(lines, { payment, coupon }), [lines, payment, coupon]);
+  const priced = useMemo(() => priceCart(store, lines, { payment, coupon }), [store, lines, payment, coupon]);
+  const assigned = delivery.result?.status === "ok" ? delivery.result : null;
+  const needsContact = delivery.result?.status === "contact" || delivery.result?.status === "out_of_range";
+  // Without a confirmed serving branch, only WhatsApp ordering is offered.
+  useEffect(() => {
+    if (needsContact && payment !== "whatsapp") setPayment("whatsapp");
+  }, [needsContact, payment]);
 
   useEffect(() => {
     if (ready && priced.lines.length && !began.current) {
@@ -67,7 +75,7 @@ export function CheckoutForm() {
     }
   }, [ready, priced.lines]);
 
-  const eta = deliveryEta();
+  const eta = deliveryEta(store.settings);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setF((s) => ({ ...s, [k]: k === "phone" ? e.target.value.replace(/\D/g, "").slice(0, 10) : e.target.value }));
 
@@ -82,7 +90,7 @@ export function CheckoutForm() {
     try {
       const r = await fetch("/api/coupon", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, phone: f.phone }) });
       const j = await r.json();
-      if (j.ok && priceCart(lines, { payment, coupon: code }).discount === 0) {
+      if (j.ok && priceCart(store, lines, { payment, coupon: code }).discount === 0) {
         setCoupon(null);
         return setCouponMsg(`Add items worth ${inr(site.coupon.minSubtotal)} or more to use this coupon.`);
       }
@@ -99,7 +107,9 @@ export function CheckoutForm() {
     if (!isValidIndianPhone(f.phone)) e.phone = "Enter a valid 10-digit mobile number starting with 6–9.";
     if (f.address.trim().length < 8) e.address = "Please enter your full address.";
     if (!delivery.result) e.pincode = "Enter your 6-digit pincode.";
-    else if (!delivery.result.ok) e.pincode = "Not delivering here yet.";
+    else if (delivery.result.status === "invalid") e.pincode = "Enter your 6-digit pincode.";
+    else if (delivery.result.status === "unsupported") e.pincode = "Not delivering here yet.";
+    else if (delivery.result.status !== "ok" && payment !== "whatsapp") e.pincode = "Please contact us to confirm delivery to this pincode.";
     setErrors(e);
     if (Object.keys(e).length) {
       document.getElementById(`f-${Object.keys(e)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -120,7 +130,7 @@ export function CheckoutForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setServerErr("");
-    if (!validate() || !delivery.result?.ok) return;
+    if (!validate() || !delivery.result) return;
     setLS("ab_customer", f);
     const customer: Customer = {
       name: f.name.trim(),
@@ -131,7 +141,16 @@ export function CheckoutForm() {
       pincode: delivery.pincode,
       whatsappConsent: consent,
     };
-    const base = { cart: lines, customer, coupon, branchId: delivery.result.branch.id, utm: getUtm() };
+    const base = {
+      cart: lines,
+      customer,
+      coupon,
+      assignMode: delivery.mode,
+      coords: delivery.mode === "location" ? delivery.coords : null,
+      branchId: assigned?.branch.id,
+      utm: getUtm(),
+    };
+    const branchName = assigned ? assigned.branch.name : "To confirm";
     setBusy(true);
     // Open the WhatsApp tab synchronously so popup blockers allow it.
     const waWin = payment === "whatsapp" ? window.open("about:blank", "_blank") : null;
@@ -139,15 +158,19 @@ export function CheckoutForm() {
       if (payment === "whatsapp") {
         // Record the order (best effort), then open WhatsApp prefilled.
         let orderId = makeOrderId();
+        let branchLabel = branchName;
         try {
           const r = await fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...base, payment }) });
           const j = await r.json();
-          if (j.ok) orderId = j.orderId;
+          if (j.ok) {
+            orderId = j.orderId;
+            branchLabel = j.branch || "To confirm";
+          }
         } catch { /* still allow WhatsApp ordering */ }
-        const text = whatsappOrderText({ orderId, customer, priced, branchName: delivery.result.branch.name, payment: "To confirm on WhatsApp", coupon });
+        const text = whatsappOrderText({ orderId, customer, priced, branchName: branchLabel, payment: "To confirm on WhatsApp", coupon });
         const link = waLink(text);
         if (waWin) waWin.location.href = link;
-        finish({ orderId, total: priced.total, branch: delivery.result.branch.name, payment: "WhatsApp", waLink: link });
+        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link });
         return;
       }
       if (payment === "cod") {
@@ -256,8 +279,8 @@ export function CheckoutForm() {
         <fieldset className="mt-10">
           <legend className="eyebrow">Payment</legend>
           <div className="mt-4 grid gap-3">
-            {rzpOn && <PayOption v="online" cur={payment} set={setPayment} t="Pay online" d="UPI, cards, net banking via Razorpay" />}
-            {site.cod.enabled && <PayOption v="cod" cur={payment} set={setPayment} t="Cash on delivery" d={`${inr(site.cod.fee)} extra handling fee`} />}
+            {rzpOn && !needsContact && <PayOption v="online" cur={payment} set={setPayment} t="Pay online" d="UPI, cards, net banking via Razorpay" />}
+            {store.settings.codEnabled && !needsContact && <PayOption v="cod" cur={payment} set={setPayment} t="Cash on delivery" d={`${inr(store.settings.codFee)} extra handling fee`} />}
             <PayOption v="whatsapp" cur={payment} set={setPayment} t="Order on WhatsApp" d="We confirm your order and payment on WhatsApp" />
           </div>
         </fieldset>
@@ -292,7 +315,10 @@ export function CheckoutForm() {
           <div className="border-t border-white/10 pt-3"><Row k="Total" v={inr(priced.total)} bold /></div>
         </dl>
         <div className="mt-5 rounded-lg border border-gold/30 p-3 text-xs leading-relaxed text-cream/80">
-          <p className="font-medium text-gold">{delivery.result?.ok ? eta.label : eta.sameDay ? "Same-day delivery, 1–3 hours" : "Delivered tomorrow morning"}</p>
+          <p className="font-medium text-gold">
+            {needsContact ? "Delivery to be confirmed on WhatsApp" : eta.label}
+          </p>
+          {assigned && <p className="mt-1">{assigned.label}: {assigned.branch.name}</p>}
           <p className="mt-1">Packed with an ice pack. Please refrigerate on arrival.</p>
         </div>
         {serverErr && <p className="mt-4 text-sm text-red-300" role="alert">{serverErr}</p>}
