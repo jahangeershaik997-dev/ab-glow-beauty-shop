@@ -76,6 +76,6 @@ export function whatsappOrderText(o: {
     .join("\n");
 }
 
-export function waLink(text: string, number: string = site.whatsappNumber) {
+export function waLink(text: string, number: string = site.orderWhatsappNumber) {
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
 }

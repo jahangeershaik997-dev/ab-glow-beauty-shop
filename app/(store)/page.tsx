@@ -235,7 +235,7 @@ export default async function Home() {
             </p>
             <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/shop" className="btn-gold">Order now</Link>
-              <a href={`https://wa.me/${site.whatsappNumber}`} target="_blank" rel="noopener" className="btn-outline">Order on WhatsApp</a>
+              <a href={`https://wa.me/${site.orderWhatsappNumber}`} target="_blank" rel="noopener" className="btn-outline">Order on WhatsApp</a>
             </div>
           </Reveal>
         </div>

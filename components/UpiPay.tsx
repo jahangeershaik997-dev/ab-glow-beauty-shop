@@ -38,7 +38,7 @@ export function UpiPay({ amount, orderId }: { amount: number; orderId: string })
   useEffect(() => {
     QRCode.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#14237E", light: "#ffffff" } }).then(setSvg).catch(() => setSvg(""));
   }, [link]);
-  const wa = `https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(`Hi, I've paid ${inr(amount)} by UPI for order ${orderId}. Screenshot attached.`)}`;
+  const wa = `https://wa.me/${site.orderWhatsappNumber}?text=${encodeURIComponent(`Hi, I've paid ${inr(amount)} by UPI for order ${orderId}. Screenshot attached.`)}`;
   return (
     <div className="mt-8 rounded-2xl border border-gold/40 bg-ink2 p-5 text-center">
       <p className="eyebrow">Pay now by UPI (optional)</p>

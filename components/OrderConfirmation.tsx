@@ -60,7 +60,7 @@ export function OrderConfirmation({ id }: { id: string }) {
         <p className="mt-6 text-sm text-muted">Payment: we&apos;ll confirm your delivery on WhatsApp first, then share how to pay (UPI or cash).</p>
       )}
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-        <a href={`https://wa.me/${o?.branchPhone ? "91" + o.branchPhone : site.whatsappNumber}?text=${encodeURIComponent(`Hi, checking on my order ${id}`)}`} target="_blank" rel="noopener" className="btn-gold">Message us on WhatsApp</a>
+        <a href={`https://wa.me/${o?.branchPhone ? "91" + o.branchPhone : site.orderWhatsappNumber}?text=${encodeURIComponent(`Hi, checking on my order ${id}`)}`} target="_blank" rel="noopener" className="btn-gold">Message us on WhatsApp</a>
         <Link href="/shop" className="btn-outline">Continue shopping</Link>
       </div>
     </section>

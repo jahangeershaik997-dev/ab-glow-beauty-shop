@@ -26,6 +26,8 @@ export const site = {
 
   /** WhatsApp number for orders, country code + number, no "+" or spaces. */
   whatsappNumber: "916305927791",
+  /** WhatsApp number that receives ORDERS (checkout "Order on WhatsApp", payment screenshots). */
+  orderWhatsappNumber: process.env.NEXT_PUBLIC_ORDER_WHATSAPP || "919000314625",
   supportPhone: "6305927791",
   supportEmail: "hello@abglow.shop",
 
