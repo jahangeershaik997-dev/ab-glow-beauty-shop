@@ -65,11 +65,11 @@ export function whatsappOrderText(o: {
     `Total: ${inr(o.priced.total)}`,
     `Payment: ${o.payment}`,
     "",
-    `Name: ${o.customer.name}`,
+    o.customer.name ? `Name: ${o.customer.name}` : "",
     `Phone: ${o.customer.phone}`,
-    `Address: ${o.customer.address}`,
+    o.customer.address ? `Address: ${o.customer.address}` : "Address: I'll share my location here 📍",
     o.customer.landmark ? `Landmark: ${o.customer.landmark}` : "",
-    `Pincode: ${o.customer.pincode}`,
+    o.customer.pincode ? `Pincode: ${o.customer.pincode}` : "",
     `Branch: ${o.branchName}`,
   ]
     .filter((l) => l !== "")

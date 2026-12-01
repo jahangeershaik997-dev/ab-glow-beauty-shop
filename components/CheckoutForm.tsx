@@ -77,7 +77,23 @@ export function CheckoutForm() {
     [store, lines, payment, coupon, isPickup, pickup],
   );
   const assigned = !isPickup && delivery.result?.status === "ok" ? delivery.result : null;
-  const needsContact = !isPickup && (delivery.result?.status === "contact" || delivery.result?.status === "out_of_range");
+  // No pincode yet (only number + location): we confirm delivery on WhatsApp.
+  const noPin = !isPickup && !/^\d{6}$/.test(delivery.pincode || "");
+  const needsContact = !isPickup && (noPin || delivery.result?.status === "contact" || delivery.result?.status === "out_of_range");
+  const [gps, setGps] = useState<{ lat: number; lng: number } | null>(null);
+  const [gpsMsg, setGpsMsg] = useState("");
+  const shareLocation = () => {
+    if (!("geolocation" in navigator)) return setGpsMsg("Location is not available on this device. Send it on WhatsApp instead.");
+    setGpsMsg("Getting your location…");
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setGps({ lat: Number(p.coords.latitude.toFixed(6)), lng: Number(p.coords.longitude.toFixed(6)) });
+        setGpsMsg("");
+      },
+      () => setGpsMsg("Couldn't get your location. Allow location access, or send it on WhatsApp after ordering."),
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  };
   useEffect(() => {
     if (isPickup && payment === "online") setPayment("cod");
   }, [isPickup, payment]);
@@ -121,17 +137,14 @@ export function CheckoutForm() {
 
   function validate() {
     const e: Record<string, string> = {};
-    if (f.name.trim().length < 2) e.name = "Please enter your name.";
     if (!isValidIndianPhone(f.phone)) e.phone = "Enter a valid 10-digit mobile number starting with 6–9.";
     if (isPickup) {
       if (!pickup) e.pickup = "Choose a pickup point.";
-    } else if (f.address.trim().length < 8) e.address = "Please enter your full address.";
-    if (isPickup) {
-      /* no pincode needed for pickup */
-    } else if (!delivery.result) e.pincode = "Enter your 6-digit pincode.";
-    else if (delivery.result.status === "invalid") e.pincode = "Enter your 6-digit pincode.";
-    else if (delivery.result.status === "unsupported") e.pincode = "Not delivering here yet.";
-    else if (delivery.result.status !== "ok" && payment !== "whatsapp") e.pincode = "Please contact us to confirm delivery to this pincode.";
+    }
+    if (isPickup || noPin) {
+      /* pincode optional: no pincode means we confirm on WhatsApp */
+    } else if (delivery.result?.status === "unsupported") e.pincode = "Not delivering here yet.";
+    else if (delivery.result?.status !== "ok" && payment !== "whatsapp") e.pincode = "Please contact us to confirm delivery to this pincode.";
     setErrors(e);
     if (Object.keys(e).length) {
       document.getElementById(`f-${Object.keys(e)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -178,15 +191,15 @@ export function CheckoutForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setServerErr("");
-    if (!validate() || (!isPickup && !delivery.result)) return;
+    if (!validate()) return;
     setLS("ab_customer", f);
     const customer: Customer = {
       name: f.name.trim(),
       phone: normalizePhone(f.phone),
-      address: f.address.trim(),
+      address: [f.address.trim(), gps ? `Location: https://maps.google.com/?q=${gps.lat},${gps.lng}` : ""].filter(Boolean).join("\n"),
       landmark: f.landmark.trim(),
       area: f.area.trim(),
-      pincode: isPickup ? pickup!.pincode : delivery.pincode,
+      pincode: isPickup ? pickup!.pincode : noPin ? "" : delivery.pincode,
       whatsappConsent: consent,
       marketingConsent: marketing,
     };
@@ -366,32 +379,39 @@ export function CheckoutForm() {
         <fieldset className="mt-8">
           <legend className="eyebrow">{isPickup ? "Your details" : "Delivery details"}</legend>
           <div className="mt-4 grid gap-4">
-            <Field id="name" label="Full name" error={errors.name}>
-              <input id="f-name" className="field" autoComplete="name" value={f.name} onChange={set("name")} />
-            </Field>
-            <Field id="phone" label="Mobile number (WhatsApp)" error={errors.phone}>
-              <div className="flex rounded-lg border border-line/15 bg-ink focus-within:border-gold">
+            <Field id="phone" label="Mobile number (WhatsApp) *" error={errors.phone}>
+              <div className="flex rounded-lg border border-line/15 bg-ink2 focus-within:border-gold">
                 <span className="grid place-items-center pl-4 text-muted">+91</span>
                 <input id="f-phone" inputMode="numeric" autoComplete="tel-national" maxLength={10} className="w-full bg-transparent px-3 py-3.5 text-base text-cream outline-none" value={f.phone} onChange={set("phone")} />
               </div>
             </Field>
-            {!isPickup && (<>
-            <Field id="address" label="House no., street, area" error={errors.address}>
-              <textarea id="f-address" rows={3} className="field" autoComplete="street-address" value={f.address} onChange={set("address")} />
+            <Field id="name" label="Your name (optional)" error={errors.name}>
+              <input id="f-name" className="field" autoComplete="name" value={f.name} onChange={set("name")} />
             </Field>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field id="area" label="Area / locality">
-                <input id="f-area" className="field" value={f.area} onChange={set("area")} placeholder="e.g. Barkas" />
-              </Field>
-              <Field id="landmark" label="Landmark (optional)">
-                <input id="f-landmark" className="field" value={f.landmark} onChange={set("landmark")} />
-              </Field>
+            {!isPickup && (<>
+            <div className="rounded-xl border border-gold/40 bg-gold/5 p-4">
+              <p className="text-sm font-medium text-cream">Delivery location</p>
+              {gps ? (
+                <p className="mt-2 text-sm text-emerald-700">✓ Location added. <a className="underline" href={`https://maps.google.com/?q=${gps.lat},${gps.lng}`} target="_blank" rel="noopener">Check on map</a> · <button type="button" className="underline" onClick={() => setGps(null)}>Remove</button></p>
+              ) : (
+                <button type="button" className="btn-gold mt-3 w-full" onClick={shareLocation}>📍 Share my current location</button>
+              )}
+              {gpsMsg && <p className="mt-2 text-sm text-muted">{gpsMsg}</p>}
+              <p className="mt-2 text-xs text-muted">Or skip this and send your location on WhatsApp after ordering. We confirm the address and delivery time with you.</p>
             </div>
-            <div id="f-pincode">
-              <span className="text-sm text-cream/80">Pincode</span>
-              <DeliveryCheck compact onChange={setDelivery} />
-              {errors.pincode && <p className="mt-1.5 text-sm text-red-300">{errors.pincode}</p>}
-            </div>
+            <details className="rounded-xl border border-line/10 p-4" open={!!(f.address || delivery.pincode)}>
+              <summary className="cursor-pointer text-sm text-cream/85">Add address or pincode (optional)</summary>
+              <div className="mt-3 grid gap-4">
+                <Field id="address" label="House no., street, area" error={errors.address}>
+                  <textarea id="f-address" rows={2} className="field" autoComplete="street-address" value={f.address} onChange={set("address")} />
+                </Field>
+                <div id="f-pincode">
+                  <span className="text-sm text-cream/80">Pincode (shows delivery time and fees)</span>
+                  <DeliveryCheck compact onChange={setDelivery} />
+                  {errors.pincode && <p className="mt-1.5 text-sm text-red-700">{errors.pincode}</p>}
+                </div>
+              </div>
+            </details>
             </>)}
           </div>
         </fieldset>

@@ -31,7 +31,9 @@ export async function POST(req: Request) {
     paymentStatus = "Paid online";
   }
 
-  let orderId = makeOrderId(v.pincode);
+  // Orders without a pincode are numbered AB000000-NN until staff confirm the address.
+  const idPin = /^\d{6}$/.test(v.pincode) ? v.pincode : "000000";
+  let orderId = makeOrderId(idPin);
   const now = new Date();
   const t = v.priced.total;
   const utm = body.utm || {};
@@ -62,7 +64,7 @@ export async function POST(req: Request) {
     paymentStatus,
     branch: branch ? branch.name : "To confirm",
     branchId: branch ? branch.id : "",
-    // Method + human reason only. Customer coordinates are never stored.
+    // Method + human reason only. Coordinates from "Use my location" are never stored; a location the customer shares at checkout is saved only inside their address, as a map link.
     assignmentMethod: v.fulfilment === "pickup" ? "pickup" : a.status === "ok" ? a.method : "unassigned",
     assignmentNote: a.status === "ok" ? a.reason : "reason" in a ? `${a.message} ${a.reason}` : "",
     coupon: v.coupon || "",
@@ -96,7 +98,7 @@ export async function POST(req: Request) {
         recordError = list.error;
         break;
       }
-      orderId = orderIdFor(v.pincode, nextSeq(list.orders.map((o) => String(o.orderId)), v.pincode));
+      orderId = orderIdFor(idPin, nextSeq(list.orders.map((o) => String(o.orderId)), idPin));
       finalId = orderId;
       const r = await callSheet<{ orderId: string; duplicate?: boolean }>("appendOrder", { order: { ...record, orderId } });
       if (r.ok) {

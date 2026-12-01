@@ -92,7 +92,7 @@ async function finishCheckout(
     store,
     customer: {
       name: clip(c.name, 80),
-      address: clip(c.address, 400),
+      address: clip(c.address, 600),
       landmark: clip(c.landmark, 120),
       area: clip(c.area, 80),
       whatsappConsent: !!c.whatsappConsent,
@@ -112,8 +112,9 @@ export async function validateCheckout(input: CheckoutInput) {
     if (!pickup || !isPickupPublic(pickup)) return { error: "That pickup point is not taking orders right now. Please choose delivery." };
     if (input.payment === "online") return { error: "Online payment is not available for pickup yet. Choose pay at pickup or WhatsApp." };
   }
-  if (!c || clip(c.name, 80).length < 2) return { error: "Please enter your name." };
-  if (fulfilment === "delivery" && clip(c.address, 400).length < 8) return { error: "Please fill in your name and full address." };
+  // Only the mobile number is required. Name, address and pincode are optional:
+  // without them the order is saved as "To confirm" and finished on WhatsApp.
+  if (!c) return { error: "Please enter your mobile number." };
   if (!isValidIndianPhone(c.phone || "")) return { error: "Please enter a valid 10-digit mobile number." };
   if (!["online", "cod", "whatsapp"].includes(input.payment)) return { error: "Choose a payment option." };
   const phone = normalizePhone(c.phone);
@@ -126,7 +127,9 @@ export async function validateCheckout(input: CheckoutInput) {
 
   const mode: AssignMode = input.assignMode === "location" ? "location" : "pincode";
   const coords = mode === "location" && isValidCoords(input.coords) ? coarsen(input.coords) : null;
-  const assignment: Assignment = resolveDelivery(store, { pincode, mode, coords });
+  const assignment: Assignment = /^\d{6}$/.test(pincode)
+    ? resolveDelivery(store, { pincode, mode, coords })
+    : ({ status: "contact", message: "We'll confirm delivery with you on WhatsApp.", reason: "No pincode given." } as unknown as Assignment);
 
   if (assignment.status === "invalid") return { error: assignment.message };
   if (assignment.status === "unsupported") return { error: "Not delivering to this pincode yet." };
@@ -176,7 +179,7 @@ export async function validateCheckout(input: CheckoutInput) {
     store,
     customer: {
       name: clip(c.name, 80),
-      address: clip(c.address, 400),
+      address: clip(c.address, 600),
       landmark: clip(c.landmark, 120),
       area: clip(c.area, 80),
       whatsappConsent: !!c.whatsappConsent,

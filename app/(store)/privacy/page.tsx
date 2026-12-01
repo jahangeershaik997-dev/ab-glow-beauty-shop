@@ -13,6 +13,7 @@ export default function Page() {
         <li>Order details: name, mobile number, delivery address, pincode, landmark and the products you buy.</li>
         <li>Your WhatsApp number if you sign up for our first-order offer.</li>
         <li>Your approximate location, only if you tap &ldquo;Use my location&rdquo;. It is used once in your browser to find your nearest store and is not stored.</li>
+        <li>Your delivery location, only if you tap &ldquo;Share my current location&rdquo; at checkout. A map link to that spot is saved with your order as your delivery address and used only to deliver it.</li>
         <li>Basic usage data (pages visited, how you found us) through Google Analytics and Meta Pixel, if enabled.</li>
         <li>Anonymous visit counts (page, referring site, country and device type) through Vercel Web Analytics. This uses no cookies and does not identify you.</li>
       </ul>
