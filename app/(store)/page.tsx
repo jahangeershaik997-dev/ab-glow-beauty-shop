@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { site } from "@/config/site";
 import { visible } from "@/data/products";
 import { getStore } from "@/lib/store";
@@ -55,12 +56,13 @@ export default async function Home() {
           </div>
           <div className="relative mx-auto w-full max-w-md">
             <Link href="/product/golden-edition" className="group relative block aspect-[4/5] overflow-hidden rounded-[2rem] border border-gold/30">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src="/products/ab-golden-edition-cream.jpg"
                 alt="AB Glow Golden Edition Cream, our best seller"
-                className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
-                fetchPriority="high"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 448px"
+                className="object-cover transition duration-700 group-hover:scale-105"
               />
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink via-ink/70 to-transparent p-6 pt-16">
                 <span className="block text-[10px] font-semibold uppercase tracking-[0.25em] text-gold">Best seller</span>
