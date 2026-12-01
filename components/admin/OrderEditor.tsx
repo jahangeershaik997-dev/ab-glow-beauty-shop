@@ -94,7 +94,7 @@ export function OrderEditor({
         {msg && (
           <div
             role="status"
-            className={`rounded-lg border p-3 text-sm ${msg.tone === "ok" ? "border-emerald-400/40 text-emerald-200" : "border-red-400/40 text-red-200"}`}
+            className={`rounded-lg border p-3 text-sm ${msg.tone === "ok" ? "border-emerald-400/40 text-emerald-700" : "border-red-400/40 text-red-700"}`}
           >
             {msg.text}
             {conflict && (
@@ -143,7 +143,7 @@ export function OrderEditor({
 
         <Card>
           <p className={labelCls}>Items</p>
-          <ul className="mt-2 divide-y divide-white/5 text-sm">
+          <ul className="mt-2 divide-y divide-line/5 text-sm">
             {o.itemLines.map((l, i) => (
               <li key={i} className="flex justify-between py-1.5">
                 <span>{l.name} {l.size} × {l.qty}</span>
@@ -151,7 +151,7 @@ export function OrderEditor({
               </li>
             ))}
           </ul>
-          <dl className="mt-3 space-y-1 border-t border-white/10 pt-3 text-sm">
+          <dl className="mt-3 space-y-1 border-t border-line/10 pt-3 text-sm">
             {[
               ["Subtotal", o.subtotal],
               ["Delivery fee", o.deliveryFee],
@@ -272,7 +272,7 @@ export function OrderEditor({
 
         <Card>
           <p className={labelCls}>History</p>
-          {auditError && <p className="mt-2 text-xs text-red-300">Could not load history: {auditError}</p>}
+          {auditError && <p className="mt-2 text-xs text-red-700">Could not load history: {auditError}</p>}
           {!audit.length && !auditError && <p className="mt-2 text-sm text-muted">No changes yet.</p>}
           <ol className="mt-2 space-y-2 text-xs">
             {[...audit].reverse().map((a, i) => (

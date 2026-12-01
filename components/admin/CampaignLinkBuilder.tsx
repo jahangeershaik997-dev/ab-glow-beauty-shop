@@ -51,7 +51,7 @@ export function CampaignLinkBuilder({ base, fallbackDomain }: { base: string; fa
           </label>
         </div>
         <p className={`${labelCls} mt-4`}>Link</p>
-        <p className="mt-1 break-all rounded-lg border border-white/10 bg-ink p-3 font-mono text-xs text-cream">{url}</p>
+        <p className="mt-1 break-all rounded-lg border border-line/10 bg-ink p-3 font-mono text-xs text-cream">{url}</p>
         <button type="button" className="btn-gold-sm mt-3" onClick={() => navigator.clipboard?.writeText(url)}>Copy link</button>
         <p className="mt-3 text-xs text-muted">
           Uses the current site address. If you later move to {fallbackDomain.replace("https://", "")}, the old link keeps working, so printed QR codes stay valid.

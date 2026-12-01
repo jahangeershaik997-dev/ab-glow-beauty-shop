@@ -50,7 +50,7 @@ export function BranchesEditor({ initial, rev: r0, canSave }: { initial: Branch[
                   <input className={inputCls} value={b.pin} placeholder="17.3245, 78.4721  or  https://www.google.com/maps/place/…@17.32,78.47,17z" onChange={(e) => set(i, { pin: e.target.value })} />
                   <button
                     type="button"
-                    className="shrink-0 rounded-lg border border-white/15 px-3 text-sm"
+                    className="shrink-0 rounded-lg border border-line/15 px-3 text-sm"
                     onClick={() => {
                       const c = parseCoords(b.pin);
                       if (c) set(i, { lat: String(c.lat), lng: String(c.lng), coordsVerified: false, pin: "" });
@@ -63,7 +63,7 @@ export function BranchesEditor({ initial, rev: r0, canSave }: { initial: Branch[
               </label>
               <label><span className={labelCls}>Latitude</span><input className={inputCls} inputMode="decimal" value={b.lat} onChange={(e) => set(i, { lat: e.target.value.trim(), coordsVerified: false })} /></label>
               <label><span className={labelCls}>Longitude</span><input className={inputCls} inputMode="decimal" value={b.lng} onChange={(e) => set(i, { lng: e.target.value.trim(), coordsVerified: false })} /></label>
-              {outside && <p className="text-sm text-red-300 sm:col-span-2">These coordinates are outside {b.city}. Check the pin.</p>}
+              {outside && <p className="text-sm text-red-700 sm:col-span-2">These coordinates are outside {b.city}. Check the pin.</p>}
               <label className="flex items-start gap-2 text-sm sm:col-span-2">
                 <input type="checkbox" className="mt-0.5 h-4 w-4 accent-gold" disabled={!coordsOk || outside} checked={b.coordsVerified} onChange={(e) => set(i, { coordsVerified: e.target.checked })} />
                 <span>I checked these coordinates against the real store location. Only verified branches are used for &ldquo;Use my location&rdquo;.</span>
@@ -76,7 +76,7 @@ export function BranchesEditor({ initial, rev: r0, canSave }: { initial: Branch[
           </Card>
         );
       })}
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-white/10 bg-ink/95 px-4 py-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-line/10 bg-ink/95 px-4 py-3 backdrop-blur">
         <button
           className="btn-gold-sm"
           disabled={!canSave || busy || !dirty}
@@ -98,7 +98,7 @@ export function BranchesEditor({ initial, rev: r0, canSave }: { initial: Branch[
         </button>
         {!canSave && <span className="text-xs text-muted">Connect storage to save.</span>}
         {dirty && !busy && <span className="text-xs text-gold">Unsaved changes</span>}
-        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</span>}
+        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.text}</span>}
       </div>
     </div>
   );

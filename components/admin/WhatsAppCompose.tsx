@@ -13,12 +13,12 @@ export function WhatsAppCompose({ phone, initial, consentNote }: { phone: string
   return (
     <div>
       {!open ? (
-        <button type="button" className="rounded-full border border-emerald-400/50 px-3.5 py-2 text-sm text-emerald-200" onClick={() => setOpen(true)}>
+        <button type="button" className="rounded-full border border-emerald-400/50 px-3.5 py-2 text-sm text-emerald-700" onClick={() => setOpen(true)}>
           WhatsApp
         </button>
       ) : (
         <div className="mt-2 space-y-2">
-          <textarea className="w-full rounded-lg border border-white/15 bg-ink p-3 text-sm text-cream" rows={4} value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea className="w-full rounded-lg border border-line/15 bg-ink p-3 text-sm text-cream" rows={4} value={text} onChange={(e) => setText(e.target.value)} />
           {consentNote && <p className="text-xs text-gold">{consentNote}</p>}
           <div className="flex gap-2">
             <a

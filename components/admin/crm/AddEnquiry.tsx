@@ -54,7 +54,7 @@ export function AddEnquiry({ staff }: { staff: { id: string; name: string }[] })
         <div className="flex items-center gap-3 sm:col-span-2">
           <button className="btn-gold-sm" disabled={busy}>{busy ? "Saving…" : "Save enquiry"}</button>
           <button type="button" className="text-sm text-muted underline" onClick={() => setOpen(false)}>Cancel</button>
-          {msg && <span className="text-sm text-red-300" role="alert">{msg}</span>}
+          {msg && <span className="text-sm text-red-700" role="alert">{msg}</span>}
         </div>
       </form>
     </Card>
@@ -68,7 +68,7 @@ export function ImportLeads() {
   return (
     <div className="flex items-center gap-2">
       <button
-        className="rounded-full border border-white/15 px-3.5 py-2 text-sm"
+        className="rounded-full border border-line/15 px-3.5 py-2 text-sm"
         onClick={async () => {
           const r = await api<{ imported: number }>("/api/admin/enquiries/import", "POST", {});
           setMsg(r.ok ? `Imported ${r.data.imported} earlier website sign-ups.` : r.error);

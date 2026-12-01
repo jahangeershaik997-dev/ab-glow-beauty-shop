@@ -89,7 +89,7 @@ export function PickupPointsEditor({ initial, rev: r0, canSave }: { initial: Pic
               <label className="sm:col-span-2"><span className={labelCls}>Google Maps link</span><input className={inputCls} value={p.mapsUrl} onChange={(e) => set(i, { mapsUrl: e.target.value.trim() })} /></label>
               <div className="flex gap-2 sm:col-span-2">
                 <input className={inputCls} placeholder="Paste lat, lng or a full Google Maps URL" value={p.pin} onChange={(e) => set(i, { pin: e.target.value })} />
-                <button type="button" className="shrink-0 rounded-lg border border-white/15 px-3 text-sm" onClick={() => { const c = parseCoords(p.pin); if (c) set(i, { lat: String(c.lat), lng: String(c.lng), coordsVerified: false, pin: "" }); else setMsg({ ok: false, t: "No coordinates found in that text." }); }}>Fill</button>
+                <button type="button" className="shrink-0 rounded-lg border border-line/15 px-3 text-sm" onClick={() => { const c = parseCoords(p.pin); if (c) set(i, { lat: String(c.lat), lng: String(c.lng), coordsVerified: false, pin: "" }); else setMsg({ ok: false, t: "No coordinates found in that text." }); }}>Fill</button>
               </div>
               <label><span className={labelCls}>Latitude</span><input className={inputCls} value={p.lat} onChange={(e) => set(i, { lat: e.target.value, coordsVerified: false })} /></label>
               <label><span className={labelCls}>Longitude</span><input className={inputCls} value={p.lng} onChange={(e) => set(i, { lng: e.target.value, coordsVerified: false })} /></label>
@@ -129,7 +129,7 @@ export function PickupPointsEditor({ initial, rev: r0, canSave }: { initial: Pic
           {busy ? "Saving…" : "Save pickup point"}
         </button>
         {dirty && !busy && <span className="text-xs text-gold">Unsaved changes</span>}
-        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.t}</span>}
+        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.t}</span>}
       </div>
     </div>
   );

@@ -88,18 +88,18 @@ export function ProductsEditor({ initial, rev: initialRev, seeded }: { initial: 
                 </label>
                 {p.image && /^https:\/\/|^\/products\//.test(p.image) && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.image} alt="" className="h-24 w-24 rounded-lg border border-white/10 object-cover" />
+                  <img src={p.image} alt="" className="h-24 w-24 rounded-lg border border-line/10 object-cover" />
                 )}
               </div>
             )}
           </Card>
         );
       })}
-      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-white/10 bg-ink/95 px-4 py-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-line/10 bg-ink/95 px-4 py-3 backdrop-blur">
         <button className="btn-gold-sm" disabled={busy || !dirty} onClick={save}>{busy ? "Saving…" : "Save products"}</button>
         <button
           type="button"
-          className="rounded-full border border-white/15 px-4 py-2 text-sm"
+          className="rounded-full border border-line/15 px-4 py-2 text-sm"
           onClick={() => {
             const slug = `new-product-${rows.length + 1}`;
             setRows((r) => [...r, { slug, name: "", category: "creams", price: "", size: "50 g", short: "", description: "", highlights: "", image: "", status: "available", badge: "", hidden: true }]);
@@ -110,7 +110,7 @@ export function ProductsEditor({ initial, rev: initialRev, seeded }: { initial: 
           Add product
         </button>
         {dirty && !busy && <span className="text-xs text-gold">Unsaved changes</span>}
-        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</span>}
+        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.text}</span>}
       </div>
       <p className="text-xs text-muted">Products are never deleted, so old orders keep their history. Hide a product to remove it from the shop.</p>
     </div>

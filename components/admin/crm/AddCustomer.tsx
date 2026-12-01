@@ -50,7 +50,7 @@ export function AddCustomer({ branches }: { branches: { id: string; name: string
         <div className="flex items-center gap-3 sm:col-span-2">
           <button className="btn-gold-sm" disabled={busy}>{busy ? "Saving…" : "Save customer"}</button>
           <button type="button" className="text-sm text-muted underline" onClick={() => setOpen(false)}>Cancel</button>
-          {msg && <span className="text-sm text-red-300" role="alert">{msg}</span>}
+          {msg && <span className="text-sm text-red-700" role="alert">{msg}</span>}
         </div>
       </form>
     </Card>

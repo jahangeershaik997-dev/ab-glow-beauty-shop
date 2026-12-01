@@ -57,7 +57,7 @@ export function SettingsEditor({ initial, rev: r0, canSave }: { initial: Deliver
         >
           {busy ? "Saving…" : "Save settings"}
         </button>
-        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</span>}
+        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.text}</span>}
       </div>
     </Card>
   );

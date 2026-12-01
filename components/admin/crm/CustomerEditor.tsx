@@ -70,7 +70,7 @@ export function CustomerEditor({ customer, branches }: { customer: Cust; branche
           </select>
         </label>
       </div>
-      <fieldset className="mt-4 space-y-2 rounded-lg border border-white/10 p-3 text-sm">
+      <fieldset className="mt-4 space-y-2 rounded-lg border border-line/10 p-3 text-sm">
         <legend className="px-1 text-xs text-muted">Consent (last changed {fmtIST(c.consentUpdatedAt)})</legend>
         <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-gold" checked={f.orderUpdatesConsent === "Yes"} onChange={(e) => setF({ ...f, orderUpdatesConsent: e.target.checked ? "Yes" : "No" })} /> Order updates on WhatsApp</label>
         <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-gold" checked={f.marketingConsent === "Yes"} onChange={(e) => setF({ ...f, marketingConsent: e.target.checked ? "Yes" : "No" })} /> Offers and marketing messages</label>
@@ -97,7 +97,7 @@ export function CustomerEditor({ customer, branches }: { customer: Cust; branche
           <button className="btn-gold-sm shrink-0" disabled={busy || !note.trim()} onClick={async () => { if (await save({ note }, "note")) setNote(""); }}>Add</button>
         </div>
       </div>
-      {msg && <p role="status" className={`mt-3 text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.t}</p>}
+      {msg && <p role="status" className={`mt-3 text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.t}</p>}
     </Card>
   );
 }

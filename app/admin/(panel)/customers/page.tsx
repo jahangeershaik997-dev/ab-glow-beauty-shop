@@ -40,7 +40,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     <>
       <PageTitle title="Customers" sub="People who ordered, or whom staff added. Matched by 10-digit mobile number. Website visitors are not tracked." />
       <form className="mb-4 flex gap-2" action="/admin/customers">
-        <input name="q" defaultValue={q} placeholder="Search name or phone" className="w-full rounded-lg border border-white/15 bg-ink px-3 py-2.5 text-cream outline-none focus:border-gold" />
+        <input name="q" defaultValue={q} placeholder="Search name or phone" className="w-full rounded-lg border border-line/15 bg-ink px-3 py-2.5 text-cream outline-none focus:border-gold" />
         <button className="btn-gold-sm">Search</button>
       </form>
       <AddCustomer branches={store.branches.filter((b) => b.active && (session.role === "owner" || b.id === session.branchId)).map((b) => ({ id: b.id, name: b.name }))} />

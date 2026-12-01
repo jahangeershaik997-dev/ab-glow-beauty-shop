@@ -52,7 +52,7 @@ export function CoverageEditor({
       {rows.length ? (
         <ul className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {rows.map((r) => (
-            <li key={r.pincode} className="flex items-center justify-between rounded-lg border border-white/10 px-3 py-2 text-sm">
+            <li key={r.pincode} className="flex items-center justify-between rounded-lg border border-line/10 px-3 py-2 text-sm">
               <span><span className="font-mono">{r.pincode}</span> → {name(r.branchId)}</span>
               <button className="text-xs text-muted underline" onClick={() => { setRows((x) => x.filter((y) => y.pincode !== r.pincode)); setDirty(true); }}>Remove</button>
             </li>
@@ -81,7 +81,7 @@ export function CoverageEditor({
           {busy ? "Saving…" : "Save coverage"}
         </button>
         {dirty && !busy && <span className="text-xs text-gold">Unsaved changes</span>}
-        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.text}</span>}
+        {msg && <span role="status" className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.text}</span>}
       </div>
     </Card>
   );

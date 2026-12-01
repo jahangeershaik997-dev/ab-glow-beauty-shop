@@ -73,7 +73,7 @@ export function Filters({
         <button className="btn-gold-sm w-full">Apply</button>
         <button
           type="button"
-          className="min-h-[40px] rounded-full border border-white/15 px-3 text-sm text-cream/70"
+          className="min-h-[40px] rounded-full border border-line/15 px-3 text-sm text-cream/70"
           onClick={() => {
             const empty = { from: "", to: "", branch: "", status: "", q: "" };
             setF(empty);

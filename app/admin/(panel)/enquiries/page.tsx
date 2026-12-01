@@ -36,7 +36,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
     const href = "/admin/enquiries" + (Object.keys(params).length ? "?" + new URLSearchParams(params) : "");
     const active = (params.stage || "") === (sp.stage || "") && (params.mine || "") === (sp.mine || "");
     return (
-      <Link key={label} href={href} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${active ? "bg-gold text-ink" : "border border-white/15 text-cream/80"}`}>
+      <Link key={label} href={href} className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${active ? "bg-gold text-deep" : "border border-line/15 text-cream/80"}`}>
         {label}
       </Link>
     );
@@ -58,7 +58,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
       </div>
       <form className="mb-4 flex gap-2" action="/admin/enquiries">
         {sp.stage && <input type="hidden" name="stage" value={sp.stage} />}
-        <input name="q" defaultValue={sp.q} placeholder="Search name or phone" className="w-full rounded-lg border border-white/15 bg-ink px-3 py-2.5 text-cream outline-none focus:border-gold" />
+        <input name="q" defaultValue={sp.q} placeholder="Search name or phone" className="w-full rounded-lg border border-line/15 bg-ink px-3 py-2.5 text-cream outline-none focus:border-gold" />
         <button className="btn-gold-sm">Search</button>
       </form>
       {!r.ok ? (

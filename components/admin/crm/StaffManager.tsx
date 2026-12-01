@@ -47,7 +47,7 @@ export function StaffManager({ initial, branches }: { initial: S[]; branches: { 
               {!s.branchId && <option value="">Choose branch</option>}
               {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
-            <button className="rounded-full border border-white/15 px-3.5 py-2 text-sm" disabled={busy} onClick={() => patch(s, { active: !s.active }, s.active ? "disabled (signed out within 30 seconds)" : "enabled")}>
+            <button className="rounded-full border border-line/15 px-3.5 py-2 text-sm" disabled={busy} onClick={() => patch(s, { active: !s.active }, s.active ? "disabled (signed out within 30 seconds)" : "enabled")}>
               {s.active ? "Disable" : "Enable"}
             </button>
             <input
@@ -103,7 +103,7 @@ export function StaffManager({ initial, branches }: { initial: S[]; branches: { 
         </form>
         <p className="mt-3 text-xs text-muted">Each branch login sees only its own branch&apos;s orders, customers, enquiries and follow-ups. It cannot move orders between branches or change products, prices, delivery settings, reports, exports or staff. You (owner) see everything.</p>
       </Card>
-      {msg && <p role="status" className={`text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.t}</p>}
+      {msg && <p role="status" className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.t}</p>}
     </div>
   );
 }

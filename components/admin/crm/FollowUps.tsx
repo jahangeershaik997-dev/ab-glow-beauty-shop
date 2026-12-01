@@ -46,7 +46,7 @@ export function NewFollowUp({
   if (!open) return <button className="btn-outline min-h-[40px] px-4 text-sm" onClick={() => setOpen(true)}>Add follow-up</button>;
   return (
     <form
-      className="grid gap-3 rounded-lg border border-white/10 p-3 sm:grid-cols-3"
+      className="grid gap-3 rounded-lg border border-line/10 p-3 sm:grid-cols-3"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -71,7 +71,7 @@ export function NewFollowUp({
       <div className="flex items-center gap-3 sm:col-span-3">
         <button className="btn-gold-sm" disabled={busy}>{busy ? "Saving…" : "Save follow-up"}</button>
         <button type="button" className="text-sm text-muted underline" onClick={() => setOpen(false)}>Cancel</button>
-        {msg && <span className="text-sm text-red-300" role="alert">{msg}</span>}
+        {msg && <span className="text-sm text-red-700" role="alert">{msg}</span>}
       </div>
     </form>
   );
@@ -114,7 +114,7 @@ export function FollowUpItem({ f, staff, showLink = true }: { f: FU; staff: { id
       {f.status === "Open" && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button className="btn-gold-sm" disabled={busy} onClick={() => save({ status: "Done" })}>Mark done</button>
-          <button className="rounded-full border border-white/15 px-3.5 py-2 text-sm" disabled={busy} onClick={() => setResched((x) => !x)}>Reschedule</button>
+          <button className="rounded-full border border-line/15 px-3.5 py-2 text-sm" disabled={busy} onClick={() => setResched((x) => !x)}>Reschedule</button>
           <button className="px-2 text-sm text-muted underline" disabled={busy} onClick={() => save({ status: "Cancelled" })}>Cancel</button>
           {f.phone && (
             <WhatsAppCompose
@@ -131,7 +131,7 @@ export function FollowUpItem({ f, staff, showLink = true }: { f: FU; staff: { id
           <button className="btn-gold-sm" disabled={busy || !due} onClick={() => save({ dueAt: due }).then(() => setResched(false))}>Save</button>
         </div>
       )}
-      {msg && <p className="mt-2 text-sm text-red-300" role="alert">{msg}</p>}
+      {msg && <p className="mt-2 text-sm text-red-700" role="alert">{msg}</p>}
     </Card>
   );
 }

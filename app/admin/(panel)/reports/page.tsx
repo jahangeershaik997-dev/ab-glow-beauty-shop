@@ -54,12 +54,12 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
                 on money collected. Items {inr(s.itemsValue)} + fees {inr(s.fees)} − discounts {inr(s.discounts)} = {inr(s.orderValue)}.
               </Card>
               <h2 className="mb-3 mt-8 font-serif text-2xl">By branch</h2>
-              <div className="overflow-x-auto rounded-xl border border-white/10">
+              <div className="overflow-x-auto rounded-xl border border-line/10">
                 <table className="w-full min-w-[640px] text-sm">
                   <thead className="bg-ink2 text-left text-xs uppercase tracking-wider text-muted">
                     <tr>{["Branch", "Orders", "Pending", "Delivered", "Cancelled", "Order value", "Your share", "Owner share"].map((h) => <th key={h} className="px-3 py-2.5 font-medium">{h}</th>)}</tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5 tabular-nums">
+                  <tbody className="divide-y divide-line/5 tabular-nums">
                     {byBranch(orders).map((b) => (
                       <tr key={b.branch}>
                         <td className="px-3 py-2.5">{b.branch}</td>

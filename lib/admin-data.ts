@@ -300,7 +300,7 @@ export async function validateProduct(raw: Record<string, unknown>): Promise<V<P
   const img = await validateImage(text(raw.image, 500));
   if (!img.ok) return { ok: false, error: `${name}: ${img.error}` };
   const hidden = !!raw.hidden;
-  if (!hidden && price === null) return { ok: false, error: `${name}: set a price before showing it, or keep it hidden.` };
+  if (!hidden && price === null && raw.status !== "on-request") return { ok: false, error: `${name}: set a price before showing it, mark it "Price on request", or keep it hidden.` };
   return {
     ok: true,
     value: {

@@ -14,17 +14,17 @@ export function ProcessFlow({ steps, current }: { steps: readonly string[]; curr
               key={s}
               aria-current={now ? "step" : undefined}
               className={`relative -ml-2 flex items-center gap-2 py-2 pl-6 pr-5 text-xs font-medium first:ml-0 first:pl-4 [clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%,12px_50%)] first:[clip-path:polygon(0_0,calc(100%-12px)_0,100%_50%,calc(100%-12px)_100%,0_100%)] ${
-                now ? "bg-gold text-ink" : done ? "bg-gold/25 text-cream" : "bg-white/5 text-muted"
+                now ? "bg-gold text-deep" : done ? "bg-gold/25 text-cream" : "bg-line/5 text-muted"
               }`}
             >
-              <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${now ? "bg-ink text-gold" : done ? "bg-gold text-ink" : "border border-white/20"}`}>
+              <span className={`grid h-5 w-5 place-items-center rounded-full text-[10px] ${now ? "bg-ink text-gold" : done ? "bg-gold text-deep" : "border border-line/20"}`}>
                 {done ? "✓" : i + 1}
               </span>
               {s}
             </li>
           );
         })}
-        {cancelled && <li className="ml-2 self-center rounded-full bg-red-500/20 px-3 py-1 text-xs text-red-200">Cancelled</li>}
+        {cancelled && <li className="ml-2 self-center rounded-full bg-red-500/20 px-3 py-1 text-xs text-red-700">Cancelled</li>}
       </ol>
     </div>
   );

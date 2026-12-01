@@ -9,35 +9,65 @@ import { loadStoreForPage } from "@/lib/store";
 import { branchIssues } from "@/data/branches";
 import { inr } from "@/lib/format";
 import { Filters } from "@/components/admin/Filters";
-import { Card, Empty, PageTitle, SetupRequired, SheetError, Stat } from "@/components/admin/ui";
+import { Badge, Card, Empty, PageTitle, SetupRequired, SheetError, statusTone } from "@/components/admin/ui";
 
 type SP = Promise<Record<string, string | undefined>>;
 
-function Table({ title, rows }: { title: string; rows: { k: string; count: number; value: number }[] }) {
+function BarList({ title, rows }: { title: string; rows: { k: string; count: number; value: number }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <Card>
-      <p className="text-sm font-medium">{title}</p>
+      <p className="text-sm font-semibold text-cream">{title}</p>
       {!rows.length ? (
         <p className="mt-2 text-sm text-muted">No orders in this period.</p>
       ) : (
-        <table className="mt-2 w-full text-sm">
-          <thead className="text-left text-xs text-muted">
-            <tr><th className="py-1 font-normal">Name</th><th className="py-1 text-right font-normal">Orders</th><th className="py-1 text-right font-normal">Order value</th></tr>
-          </thead>
-          <tbody className="tabular-nums">
-            {rows.map((r) => (
-              <tr key={r.k} className="border-t border-white/5">
-                <td className="py-1.5">{r.k}</td>
-                <td className="py-1.5 text-right">{r.count}</td>
-                <td className="py-1.5 text-right">{inr(r.value)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="mt-3 space-y-3">
+          {rows.slice(0, 6).map((r) => (
+            <li key={r.k}>
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <span className="truncate text-cream/85">{r.k}</span>
+                <span className="shrink-0 tabular-nums text-cream">{inr(r.value)} <span className="text-xs text-muted">· {r.count}</span></span>
+              </div>
+              <div className="mt-1 h-2 overflow-hidden rounded-full bg-line/10">
+                <div className="h-full rounded-full bg-gradient-to-r from-royal to-gold" style={{ width: `${Math.max(4, (r.value / max) * 100)}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );
 }
+
+function Kpi({ href, icon, label, value, hint, tone = "royal" }: { href?: string; icon: string; label: string; value: string; hint?: string; tone?: "royal" | "gold" | "green" | "red" }) {
+  const t = { royal: "bg-royal/10 text-royal", gold: "bg-gold/15 text-gold", green: "bg-emerald-500/10 text-emerald-700", red: "bg-red-500/10 text-red-700" }[tone];
+  const inner = (
+    <div className="h-full rounded-2xl border border-line/10 bg-ink2 p-3.5 shadow-sm transition active:scale-[0.98] md:hover:shadow-md">
+      <div className="flex items-center gap-2">
+        <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-lg text-sm ${t}`} aria-hidden>{icon}</span>
+        <p className="truncate text-xs font-medium text-cream/80">{label}</p>
+      </div>
+      <p className="mt-2 text-2xl font-semibold tabular-nums text-cream">{value}</p>
+      {hint && <p className="mt-0.5 truncate text-[11px] text-muted">{hint}</p>}
+    </div>
+  );
+  return href ? <Link href={href} className="block h-full">{inner}</Link> : inner;
+}
+
+function Row({ href, label, count, tone }: { href: string; label: string; count: number; tone: string }) {
+  return (
+    <Link href={href} className="flex items-center justify-between gap-3 px-4 py-3.5 active:bg-line/5">
+      <span className="text-sm text-cream">{label}</span>
+      <span className="flex items-center gap-2">
+        <span className={`min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-semibold tabular-nums ${count ? tone : "bg-line/5 text-muted"}`}>{count}</span>
+        <span className="text-muted" aria-hidden>›</span>
+      </span>
+    </Link>
+  );
+}
+
+const IST = 330 * 60000;
+const istDay = (t: number) => new Date(t + IST).toISOString().slice(0, 10);
 
 function group<T>(xs: T[], key: (x: T) => string, val: (x: T) => number) {
   const m = new Map<string, { k: string; count: number; value: number }>();
@@ -93,62 +123,144 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const branchName = (id: string, fallback: string) => store.branches.find((b) => b.id === id)?.name || fallback || "To confirm";
   const incomplete = store.branches.filter((b) => b.active && branchIssues(b).length);
 
+  const hour = Number(new Date(Date.now() + IST).toISOString().slice(11, 13));
+  const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  const today = istDay(Date.now());
+  const branchQ = sp.branch ? `&branch=${encodeURIComponent(sp.branch)}` : "";
+  const periods = [
+    { k: "today", label: "Today", from: today, to: today },
+    { k: "7", label: "7 days", from: istDay(Date.now() - 6 * 86400000), to: today },
+    { k: "30", label: "30 days", from: istDay(Date.now() - 29 * 86400000), to: today },
+    { k: "all", label: "All time", from: "", to: "" },
+  ];
+  const activePeriod = periods.find((p) => (p.from || "") === (sp.from || "") && (p.to || "") === (sp.to || ""))?.k;
+  const orderValue = live.reduce((a, x) => a + x.total, 0);
+  const collectedValue = collected.reduce((a, x) => a + x.total, 0);
+  const recent = [...live].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, 5);
+  const when = (iso: string) => (iso ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
+
   return (
     <>
-      <PageTitle title="Dashboard" sub={`Real records from the Google Sheet. Times in Asia/Kolkata.`}>
-        {isOwner && (
-          <div className="flex flex-wrap gap-2 text-sm">
-            <a className="btn-outline min-h-[40px] px-4" href={`/api/admin/export?type=orders${qs ? "&" + qs : ""}`}>Orders CSV</a>
-            <a className="btn-outline min-h-[40px] px-4" href="/api/admin/export?type=enquiries">Enquiries CSV</a>
-            <a className="btn-outline min-h-[40px] px-4" href="/api/admin/export?type=customers">Customers CSV</a>
-          </div>
-        )}
-      </PageTitle>
-      <Suspense>
-        <Filters branches={isOwner ? store.branches : store.branches.filter((b) => b.id === session?.branchId)} />
-      </Suspense>
+      {/* Greeting + period */}
+      <section className="band -mx-4 -mt-6 px-4 pb-6 pt-5 md:mx-0 md:mt-0 md:rounded-3xl md:px-6">
+        <p className="text-xs text-cream/70">{new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" })}</p>
+        <h1 className="mt-1 font-serif text-3xl text-cream">{greet}, {session?.name?.split(" ")[0] || "there"}</h1>
+        <p className="mt-1 text-sm text-cream/75">Here&apos;s your business at a glance.</p>
+        <div className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
+          {periods.map((p) => (
+            <Link
+              key={p.k}
+              href={`/admin?from=${p.from}&to=${p.to}${branchQ}`}
+              className={`shrink-0 rounded-full px-4 py-2 text-sm font-medium ${activePeriod === p.k ? "bg-gold text-deep" : "bg-line/10 text-cream"}`}
+            >
+              {p.label}
+            </Link>
+          ))}
+        </div>
+      </section>
 
-      {(!o.ok || !e.ok || !f.ok) && <SheetError error={[!o.ok && o.error, !e.ok && e.error, !f.ok && f.error].filter(Boolean).join(" · ")} />}
+      <details className="mt-3 rounded-2xl border border-line/10 bg-ink2 [&_summary::-webkit-details-marker]:hidden">
+        <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-sm text-cream">
+          <span>Custom dates &amp; branch filter</span><span className="text-muted">▾</span>
+        </summary>
+        <div className="px-4 pb-4">
+          <Suspense>
+            <Filters branches={isOwner ? store.branches : store.branches.filter((b) => b.id === session?.branchId)} />
+          </Suspense>
+        </div>
+      </details>
 
-      <div className="mt-2 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Link href="/admin/enquiries?stage=New"><Stat label="New enquiries" value={String(newEnq.length)} hint={`${enquiries.length} received in period`} /></Link>
-        <Link href="/admin/orders"><Stat label="Orders awaiting action" value={String(awaiting.length)} hint="New · Accepted · Packed · Dispatched" /></Link>
-        <Stat label="Delivered / collected value" value={inr(delivered.reduce((a, x) => a + x.total, 0))} hint={`${delivered.length} handed over in period`} />
-        <Link href="/admin/follow-ups"><Stat label="Follow-ups due today" value={String(dueToday.length)} hint={`${overdue.length} overdue · ${mine(dueToday) + mine(overdue)} assigned to you`} /></Link>
+      {(!o.ok || !e.ok || !f.ok) && <div className="mt-3"><SheetError error={[!o.ok && o.error, !e.ok && e.error, !f.ok && f.error].filter(Boolean).join(" · ")} /></div>}
+
+      {/* KPIs */}
+      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Kpi href="/admin/orders" icon="▣" label="Orders" value={String(live.length)} hint={`${orders.length - live.length} cancelled in period`} />
+        <Kpi icon="₹" tone="gold" label="Order value" value={inr(orderValue)} hint="Charged at checkout" />
+        <Kpi icon="✓" tone="green" label="Delivered / collected" value={String(delivered.length)} hint={inr(delivered.reduce((a, x) => a + x.total, 0))} />
+        <Kpi href="/admin/enquiries" icon="✉" label="Enquiries" value={String(enquiries.length)} hint={`${newEnq.length} new, not yet handled`} />
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Order value (all live orders)" value={inr(live.reduce((a, x) => a + x.total, 0))} hint={`${live.length} orders, excl. cancelled`} />
-        <Stat label="Collected revenue" value={inr(collected.reduce((a, x) => a + x.total, 0))} hint="Verified online payments + marked Collected" />
-        <Link href="/admin/orders?branch=_unassigned"><Stat label="Need branch confirmation" value={String(needsBranch.length)} hint="Open orders with no serving branch" /></Link>
-        <Stat
-          label="All orders (all time)"
-          value={String(o.ok ? o.orders.length : 0)}
-          hint={`${orders.length} in this period · ${orders.length - live.length} cancelled`}
-        />
-      </div>
-      <p className="mt-2 text-xs text-muted">
-        Order value is what customers were charged at checkout. Collected revenue counts only verified online payments and orders a
-        staff member marked &ldquo;Collected&rdquo;. Delivered does not mean paid.
-      </p>
+      {/* Revenue */}
+      <Card className="mt-3">
+        <div className="flex items-baseline justify-between">
+          <p className="text-sm font-semibold text-cream">Money collected</p>
+          <p className="text-xs text-muted">of {inr(orderValue)} order value</p>
+        </div>
+        <p className="mt-1 text-3xl font-semibold tabular-nums text-cream">{inr(collectedValue)}</p>
+        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-line/10">
+          <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-emerald-400" style={{ width: `${orderValue ? Math.min(100, (collectedValue / orderValue) * 100) : 0}%` }} />
+        </div>
+        <p className="mt-2 text-[11px] text-muted">Only verified online payments and orders marked &ldquo;Collected&rdquo;. Delivered does not mean paid.</p>
+      </Card>
 
+      {/* Needs attention */}
+      <h2 className="mb-2 mt-6 px-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Needs your attention</h2>
+      <div className="divide-y divide-line/10 overflow-hidden rounded-2xl border border-line/10 bg-ink2">
+        <Row href="/admin/orders" label="Orders awaiting action" count={awaiting.length} tone="bg-gold/20 text-deep" />
+        <Row href="/admin/enquiries?stage=New" label="New enquiries" count={newEnq.length} tone="bg-royal/10 text-royal" />
+        <Row href="/admin/follow-ups" label={`Follow-ups due today${mine(dueToday) ? ` (${mine(dueToday)} yours)` : ""}`} count={dueToday.length} tone="bg-royal/10 text-royal" />
+        <Row href="/admin/follow-ups" label="Overdue follow-ups" count={overdue.length} tone="bg-red-500/10 text-red-700" />
+        {isOwner && <Row href="/admin/orders?branch=_unassigned" label="Orders needing a branch" count={needsBranch.length} tone="bg-red-500/10 text-red-700" />}
+      </div>
+
+      {/* Recent orders */}
+      <div className="mb-2 mt-6 flex items-baseline justify-between px-1">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-muted">Recent orders</h2>
+        <Link href="/admin/orders" className="text-sm text-royal">See all</Link>
+      </div>
       {o.ok && !o.orders.length && e.ok && !e.items.length ? (
-        <div className="mt-6">
-          <Empty title="No orders or enquiries yet">
-            Website orders and sign-ups appear here automatically. Add Instagram, WhatsApp and walk-in enquiries from the Enquiries tab.
-          </Empty>
-        </div>
+        <Empty title="No orders or enquiries yet">
+          Website orders and sign-ups appear here automatically. Add Instagram, WhatsApp and walk-in enquiries from the Enquiries tab.
+        </Empty>
+      ) : !recent.length ? (
+        <Card><p className="text-sm text-muted">No orders in this period.</p></Card>
       ) : (
-        <div className="mt-6 grid gap-3 md:grid-cols-2">
-          <Table title="Orders by branch (excl. cancelled)" rows={group(live, (x) => branchName(x.branchId, x.branch), (x) => x.total)} />
-          <Table title="Orders by source (excl. cancelled)" rows={group(live, (x) => x.source || "direct", (x) => x.total)} />
-          <Table title="Delivery vs pickup (excl. cancelled)" rows={group(live, (x) => (x.fulfilment === "pickup" ? "Pickup" : "Delivery"), (x) => x.total)} />
-          <Table title="Orders by campaign (latest touch)" rows={group(live, (x) => { try { const t = JSON.parse(x.latestUtm || "{}"); return t.utm_campaign || t.utm_source || "none"; } catch { return "none"; } }, (x) => x.total)} />
-        </div>
+        <ul className="divide-y divide-line/10 overflow-hidden rounded-2xl border border-line/10 bg-ink2">
+          {recent.map((x) => (
+            <li key={x.orderId}>
+              <Link href={`/admin/orders/${encodeURIComponent(x.orderId)}`} className="flex items-center gap-3 px-4 py-3 active:bg-line/5">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-royal/10 text-sm font-semibold text-royal">{(x.customer || "?").slice(0, 1).toUpperCase()}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-cream">{x.customer || "Customer"}</span>
+                  <span className="block truncate text-xs text-muted">{x.orderId} · {when(x.createdAt)}</span>
+                </span>
+                <span className="text-right">
+                  <span className="block text-sm font-semibold tabular-nums text-cream">{inr(x.total)}</span>
+                  <Badge tone={statusTone(x.status)}>{x.status}</Badge>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Breakdowns */}
+      {live.length > 0 && (
+        <>
+          <h2 className="mb-2 mt-6 px-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Insights</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            <BarList title="By branch" rows={group(live, (x) => branchName(x.branchId, x.branch), (x) => x.total)} />
+            <BarList title="By source" rows={group(live, (x) => x.source || "direct", (x) => x.total)} />
+            <BarList title="Delivery vs pickup" rows={group(live, (x) => (x.fulfilment === "pickup" ? "Pickup" : "Delivery"), (x) => x.total)} />
+            <BarList title="By campaign" rows={group(live, (x) => { try { const t = JSON.parse(x.latestUtm || "{}"); return t.utm_campaign || t.utm_source || "none"; } catch { return "none"; } }, (x) => x.total)} />
+          </div>
+        </>
+      )}
+
+      {isOwner && (
+        <>
+          <h2 className="mb-2 mt-6 px-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Reports</h2>
+          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <a className="rounded-2xl border border-line/10 bg-ink2 p-3 text-cream" href={`/api/admin/export?type=orders${qs ? "&" + qs : ""}`}><span className="block text-lg text-gold">⤓</span>Orders CSV</a>
+            <a className="rounded-2xl border border-line/10 bg-ink2 p-3 text-cream" href="/api/admin/export?type=enquiries"><span className="block text-lg text-gold">⤓</span>Enquiries CSV</a>
+            <a className="rounded-2xl border border-line/10 bg-ink2 p-3 text-cream" href="/api/admin/export?type=customers"><span className="block text-lg text-gold">⤓</span>Customers CSV</a>
+          </div>
+          <p className="mt-2 px-1 text-[11px] text-muted">All orders ever: {o.ok ? o.orders.length : 0}. Times in India (IST).</p>
+        </>
       )}
 
       {isOwner && incomplete.length > 0 && (
-        <Card className="mt-6 border-gold/40">
+        <Card className="mt-4 border-gold/40">
           <p className="text-sm font-medium">Store locations incomplete</p>
           <p className="mt-1 text-sm text-cream/75">
             {incomplete.map((b) => b.name).join(", ")}: missing verified pins, so &ldquo;Use my location&rdquo; cannot choose a nearest store.

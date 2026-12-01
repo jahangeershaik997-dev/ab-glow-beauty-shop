@@ -53,7 +53,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
   const qrOrders = orders.filter((x) => isQr(x.source, x.latestUtm));
   const qrLeads = leads.filter((x) => isQr(x.source, x.page));
   const tab = (k: string, label: string) => (
-    <Link href={`/admin/marketing?range=${k}`} className={`rounded-full border px-3 py-1 text-sm ${key === k ? "border-gold text-gold" : "border-white/15 text-cream/80"}`}>{label}</Link>
+    <Link href={`/admin/marketing?range=${k}`} className={`rounded-full border px-3 py-1 text-sm ${key === k ? "border-gold text-gold" : "border-line/15 text-cream/80"}`}>{label}</Link>
   );
   return (
     <>
@@ -62,8 +62,8 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         {tab("today", "Today")}{tab("7", "7 days")}{tab("30", "30 days")}
         <form className="flex flex-wrap items-end gap-2 text-sm" action="/admin/marketing">
           <input type="hidden" name="range" value="custom" />
-          <input type="date" name="from" defaultValue={key === "custom" ? start : ""} className="rounded border border-white/15 bg-ink2 px-2 py-1 text-cream" aria-label="From" />
-          <input type="date" name="to" defaultValue={key === "custom" ? end : ""} className="rounded border border-white/15 bg-ink2 px-2 py-1 text-cream" aria-label="To" />
+          <input type="date" name="from" defaultValue={key === "custom" ? start : ""} className="rounded border border-line/15 bg-ink2 px-2 py-1 text-cream" aria-label="From" />
+          <input type="date" name="to" defaultValue={key === "custom" ? end : ""} className="rounded border border-line/15 bg-ink2 px-2 py-1 text-cream" aria-label="To" />
           <button className="btn-gold-sm">Apply</button>
         </form>
       </div>

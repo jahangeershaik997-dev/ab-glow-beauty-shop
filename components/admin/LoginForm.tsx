@@ -9,7 +9,7 @@ export function LoginForm() {
   const [busy, setBusy] = useState(false);
   return (
     <form
-      className="mt-6 rounded-xl border border-white/10 bg-ink2 p-5"
+      className="theme-light mt-6 rounded-2xl border border-line/10 bg-ink2 p-5 text-cream shadow-2xl"
       onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);
@@ -44,7 +44,7 @@ export function LoginForm() {
       />
       <label className="mt-4 block text-sm text-cream/80" htmlFor="pw">Password</label>
       <input id="pw" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} className="field mt-2" required />
-      {err && <p className="mt-3 text-sm text-red-300" role="alert">{err}</p>}
+      {err && <p className="mt-3 text-sm text-red-700" role="alert">{err}</p>}
       <button className="btn-gold mt-5 w-full" disabled={busy || !pw || !username}>{busy ? "Signing in…" : "Sign in"}</button>
       <p className="mt-4 text-xs text-muted">Staff accounts are created by the owner. There is no sign-up.</p>
     </form>

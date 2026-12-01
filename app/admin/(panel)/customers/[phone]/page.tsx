@@ -37,11 +37,11 @@ export default async function CustomerPage({ params }: { params: Promise<{ phone
           <CustomerEditor customer={cust} branches={store.branches.filter((b) => b.active).map((b) => ({ id: b.id, name: b.name }))} />
           <Card>
             <p className="text-sm font-medium">Orders ({orders.length})</p>
-            {!o.ok && <p className="mt-2 text-sm text-red-300">Could not load orders: {o.error}</p>}
+            {!o.ok && <p className="mt-2 text-sm text-red-700">Could not load orders: {o.error}</p>}
             {o.ok && !orders.length && <p className="mt-2 text-sm text-muted">No orders yet.</p>}
             <div className="mt-2 space-y-2">
               {orders.map((x) => (
-                <Link key={x.orderId} href={`/admin/orders/${encodeURIComponent(x.orderId)}`} className="block rounded-lg border border-white/10 p-3 text-sm hover:border-gold/40">
+                <Link key={x.orderId} href={`/admin/orders/${encodeURIComponent(x.orderId)}`} className="block rounded-lg border border-line/10 p-3 text-sm hover:border-gold/40">
                   <div className="flex justify-between gap-2"><span className="font-mono text-gold">{x.orderId}</span><Badge tone={statusTone(x.status)}>{x.status}</Badge></div>
                   <div className="mt-1 flex justify-between text-cream/80"><span>{x.items}</span><span className="tabular-nums">{inr(x.total)}</span></div>
                 </Link>

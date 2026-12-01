@@ -47,7 +47,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
               {/* Cards on mobile, table on desktop */}
               <div className="space-y-2 md:hidden">
                 {list.map((o) => (
-                  <Link key={o.orderId} href={`/admin/orders/${encodeURIComponent(o.orderId)}`} className="block rounded-lg border border-white/10 bg-ink2 p-3">
+                  <Link key={o.orderId} href={`/admin/orders/${encodeURIComponent(o.orderId)}`} className="block rounded-lg border border-line/10 bg-ink2 p-3">
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-sm text-gold">{o.orderId}</span>
                       <Badge tone={statusTone(o.status)}>{o.status}</Badge>
@@ -60,16 +60,16 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   </Link>
                 ))}
               </div>
-              <div className="hidden overflow-x-auto rounded-xl border border-white/10 md:block">
+              <div className="hidden overflow-x-auto rounded-xl border border-line/10 md:block">
                 <table className="w-full text-sm">
                   <thead className="bg-ink2 text-left text-xs uppercase tracking-wider text-muted">
                     <tr>
                       {["Order", "Date", "Customer", "Branch", "Payment", "Total", "Status"].map((h) => <th key={h} className="px-3 py-2.5 font-medium">{h}</th>)}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5">
+                  <tbody className="divide-y divide-line/5">
                     {list.map((o) => (
-                      <tr key={o.orderId} className="hover:bg-white/[0.03]">
+                      <tr key={o.orderId} className="hover:bg-line/[0.03]">
                         <td className="px-3 py-2.5"><Link className="font-mono text-gold hover:underline" href={`/admin/orders/${encodeURIComponent(o.orderId)}`}>{o.orderId}</Link></td>
                         <td className="px-3 py-2.5 text-cream/70">{o.createdAt ? new Date(o.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : o.dateTime}</td>
                         <td className="px-3 py-2.5">{o.customer}<div className="text-xs text-muted">{o.phone}</div></td>

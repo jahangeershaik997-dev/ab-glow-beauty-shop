@@ -128,7 +128,7 @@ export function EnquiryEditor({
         {busy ? "Saving…" : "Save"}
       </button>
 
-      <div className="mt-5 rounded-lg border border-white/10 p-3 text-sm">
+      <div className="mt-5 rounded-lg border border-line/10 p-3 text-sm">
         {e.customerPhone ? (
           <p>Linked customer: <Link className="text-gold underline" href={`/admin/customers/${e.customerPhone}`}>+91 {e.customerPhone}</Link></p>
         ) : (
@@ -138,7 +138,7 @@ export function EnquiryEditor({
                 ? `A customer with this number already exists (${existingCustomer.name}).`
                 : "Not linked to a customer yet. Linking creates a customer record from this enquiry's name and phone."}
             </p>
-            <button className="mt-2 rounded-full border border-white/15 px-3.5 py-2" disabled={busy} onClick={() => save({ linkCustomer: true, name: f.name, phone: f.phone }, "linked to customer")}>
+            <button className="mt-2 rounded-full border border-line/15 px-3.5 py-2" disabled={busy} onClick={() => save({ linkCustomer: true, name: f.name, phone: f.phone }, "linked to customer")}>
               {existingCustomer ? "Link to this customer" : "Create & link customer"}
             </button>
           </>
@@ -161,7 +161,7 @@ export function EnquiryEditor({
           <button className="btn-gold-sm shrink-0" disabled={busy || !note.trim()} onClick={async () => { if (await save({ note }, "note")) setNote(""); }}>Add</button>
         </div>
       </div>
-      {msg && <p role="status" className={`mt-3 text-sm ${msg.ok ? "text-emerald-300" : "text-red-300"}`}>{msg.t}</p>}
+      {msg && <p role="status" className={`mt-3 text-sm ${msg.ok ? "text-emerald-700" : "text-red-700"}`}>{msg.t}</p>}
     </Card>
   );
 }

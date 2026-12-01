@@ -14,7 +14,7 @@ export function PageTitle({ title, sub, children }: { title: string; sub?: strin
 }
 
 export function Card({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-white/10 bg-ink2 p-4 shadow-[0_1px_0_rgba(201,162,75,0.15)_inset] md:p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-xl border border-line/10 bg-ink2 p-4 shadow-[0_1px_0_rgba(201,162,75,0.15)_inset] md:p-5 ${className}`}>{children}</div>;
 }
 
 export function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
@@ -59,7 +59,7 @@ export function SetupRequired({ what = "storage" }: { what?: "storage" | "error"
 export function SheetError({ error }: { error: string }) {
   return (
     <Card className="border-red-400/40">
-      <p className="text-sm font-medium text-red-300">Could not load data from Google Sheet</p>
+      <p className="text-sm font-medium text-red-700">Could not load data from Google Sheet</p>
       <p className="mt-1 text-sm text-cream/75">{error}</p>
       <p className="mt-2 text-xs text-muted">Nothing shown here is a guess: reload in a minute, or check the Apps Script deployment.</p>
     </Card>
@@ -68,17 +68,17 @@ export function SheetError({ error }: { error: string }) {
 
 export function Badge({ children, tone = "muted" }: { children: React.ReactNode; tone?: "muted" | "gold" | "green" | "red" | "blue" }) {
   const c = {
-    muted: "border-white/15 text-cream/70",
+    muted: "border-line/15 text-cream/70",
     gold: "border-gold/50 text-gold",
-    green: "border-emerald-400/40 text-emerald-300",
-    red: "border-red-400/40 text-red-300",
-    blue: "border-sky-400/40 text-sky-300",
+    green: "border-emerald-400/40 text-emerald-700",
+    red: "border-red-400/40 text-red-700",
+    blue: "border-sky-400/40 text-blue-700",
   }[tone];
   return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium ${c}`}>{children}</span>;
 }
 
 export const statusTone = (s: string) =>
-  s === "Delivered" ? "green" : s === "Cancelled" ? "red" : s === "New" ? "gold" : "blue";
+  s === "Delivered" || s === "Collected" ? "green" : s === "Cancelled" ? "red" : s === "New" ? "gold" : "blue";
 
 export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
@@ -89,7 +89,7 @@ export function TextLink({ href, children }: { href: string; children: React.Rea
 }
 
 export const inputCls =
-  "w-full rounded-lg border border-white/15 bg-ink px-3 py-2.5 text-[15px] text-cream outline-none placeholder:text-muted focus:border-gold";
+  "w-full rounded-lg border border-line/15 bg-ink px-3 py-2.5 text-[15px] text-cream outline-none placeholder:text-muted focus:border-gold";
 export const labelCls = "block text-xs text-muted";
 
 export function NoAccess() {

@@ -52,8 +52,8 @@ export default async function FollowUpsPage({ searchParams }: { searchParams: Pr
     <>
       <PageTitle title="Follow-ups" sub="Reminders in India time (Asia/Kolkata). Nothing is sent automatically; WhatsApp opens a message for you to review and send." />
       <div className="flex gap-2">
-        <Link href="/admin/follow-ups" className={`rounded-full px-3 py-1.5 text-sm ${mineOnly ? "bg-gold text-ink" : "border border-white/15"}`}>Mine</Link>
-        <Link href="/admin/follow-ups?who=all" className={`rounded-full px-3 py-1.5 text-sm ${!mineOnly ? "bg-gold text-ink" : "border border-white/15"}`}>Everyone</Link>
+        <Link href="/admin/follow-ups" className={`rounded-full px-3 py-1.5 text-sm ${mineOnly ? "bg-gold text-deep" : "border border-line/15"}`}>Mine</Link>
+        <Link href="/admin/follow-ups?who=all" className={`rounded-full px-3 py-1.5 text-sm ${!mineOnly ? "bg-gold text-deep" : "border border-line/15"}`}>Everyone</Link>
       </div>
       {!f.items.length ? (
         <div className="mt-6">
