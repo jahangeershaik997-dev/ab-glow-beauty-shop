@@ -5,10 +5,25 @@ import QRCode from "qrcode";
 import { site } from "@/config/site";
 import { inr } from "@/lib/format";
 
-/** upi:// link with the exact amount and order number (works with GPay, PhonePe, Paytm, BHIM…). */
+const upiQuery = (amount: number, orderId: string) =>
+  new URLSearchParams({ pa: site.upi.id, pn: site.upi.name, am: amount.toFixed(2), cu: "INR", tn: `Order ${orderId}` })
+    .toString()
+    .replace(/\+/g, "%20");
+
+/** Standard upi:// link with the exact amount and order number (any UPI app; used in the QR). */
 export function upiLink(amount: number, orderId: string) {
-  const q = new URLSearchParams({ pa: site.upi.id, pn: site.upi.name, am: amount.toFixed(2), cu: "INR", tn: `Order ${orderId}` });
-  return `upi://pay?${q.toString().replace(/\+/g, "%20")}`;
+  return `upi://pay?${upiQuery(amount, orderId)}`;
+}
+
+/** App-specific links so a customer paying on the same phone can open their app directly. */
+export function upiAppLinks(amount: number, orderId: string) {
+  const q = upiQuery(amount, orderId);
+  return [
+    { app: "PhonePe", href: `phonepe://pay?${q}`, cls: "bg-[#5f259f] text-white" },
+    { app: "Google Pay", href: `tez://upi/pay?${q}`, cls: "bg-white text-[#1a73e8] border border-line/15" },
+    { app: "Paytm", href: `paytmmp://pay?${q}`, cls: "bg-[#00baf2] text-white" },
+    { app: "Other UPI app", href: `upi://pay?${q}`, cls: "bg-ink text-cream border border-line/15" },
+  ];
 }
 
 /**
@@ -28,7 +43,18 @@ export function UpiPay({ amount, orderId }: { amount: number; orderId: string })
       <p className="eyebrow">Pay now by UPI (optional)</p>
       <p className="mt-2 font-serif text-3xl text-cream">{inr(amount)}</p>
       <p className="mt-1 text-xs text-muted">Order {orderId} · to {site.upi.name}</p>
-      <a href={link} className="btn-gold mt-4 w-full md:hidden">Pay with UPI app (GPay / PhonePe / Paytm)</a>
+      <div className="mt-4 md:hidden">
+        <p className="text-sm font-medium text-cream">Pay on this phone</p>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {upiAppLinks(amount, orderId).map((a) => (
+            <a key={a.app} href={a.href} className={`flex min-h-[48px] items-center justify-center rounded-xl px-3 text-sm font-semibold ${a.cls}`}>
+              {a.app}
+            </a>
+          ))}
+        </div>
+        <p className="mt-2 text-xs text-muted">Opens the app with the amount and order number filled in. If an app doesn&apos;t open, try another or use the UPI ID below.</p>
+        <p className="mt-4 text-sm font-medium text-cream">Or scan from another phone</p>
+      </div>
       {svg ? (
         <div className="mx-auto mt-4 w-52 rounded-xl bg-white p-2" aria-label={`UPI QR code for ${inr(amount)}`} dangerouslySetInnerHTML={{ __html: svg }} />
       ) : null}
