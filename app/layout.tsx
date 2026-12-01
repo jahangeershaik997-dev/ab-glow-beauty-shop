@@ -10,9 +10,6 @@ const serif = localFont({
     { path: "./fonts/playfair-display-latin-500-normal.woff2", weight: "500", style: "normal" },
     { path: "./fonts/playfair-display-latin-500-italic.woff2", weight: "500", style: "italic" },
     { path: "./fonts/playfair-display-latin-600-normal.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/playfair-display-latin-600-italic.woff2", weight: "600", style: "italic" },
-    { path: "./fonts/playfair-display-latin-700-normal.woff2", weight: "700", style: "normal" },
-    { path: "./fonts/playfair-display-latin-700-italic.woff2", weight: "700", style: "italic" },
   ],
 });
 const sans = localFont({
@@ -20,9 +17,7 @@ const sans = localFont({
   display: "swap",
   src: [
     { path: "./fonts/montserrat-latin-400-normal.woff2", weight: "400", style: "normal" },
-    { path: "./fonts/montserrat-latin-500-normal.woff2", weight: "500", style: "normal" },
     { path: "./fonts/montserrat-latin-600-normal.woff2", weight: "600", style: "normal" },
-    { path: "./fonts/montserrat-latin-700-normal.woff2", weight: "700", style: "normal" },
   ],
 });
 

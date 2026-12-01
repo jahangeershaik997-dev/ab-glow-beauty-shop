@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { CartView } from "@/components/CartView";
 
-// Always render with the latest saved prices and fees.
-export const dynamic = "force-dynamic";
+// Served from cache (refreshed every minute). Prices are re-checked on the server when the
+// order is placed, so a customer never pays an outdated price.
+export const revalidate = 60;
 
 export const metadata: Metadata = { title: "Cart", robots: { index: false } };
 

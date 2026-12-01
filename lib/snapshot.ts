@@ -4,7 +4,8 @@ import { callSheet, sheetConfig } from "./sheet";
 
 /**
  * One request to the Sheet returns everything the CRM pages need (Apps Script v3.2 "getAll").
- * Cached for 15 seconds so moving between pages is instant; every save calls refreshCrm()
+ * Cached for 2 minutes so moving between pages is instant; every save (CRM edits, website
+ * orders and enquiries) calls refreshCrm()
  * so nobody sees stale data after an edit. With an older script, callers fall back to
  * the individual list calls.
  */
@@ -41,7 +42,7 @@ const cached = unstable_cache(
     return { orders: r.orders, customers: r.customers, enquiries: r.enquiries, followUps: r.followUps, staff: r.staff, store: r.store };
   },
   ["crm-snapshot-v1"],
-  { revalidate: 15, tags: [CRM_TAG] },
+  { revalidate: 120, tags: [CRM_TAG] },
 );
 
 /** null = this Sheet's script is older than v3.2 (use per-list calls). */
