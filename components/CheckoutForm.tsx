@@ -241,7 +241,7 @@ export function CheckoutForm() {
         const link = waLink(text);
         track.whatsappClick("checkout_order", location.pathname);
         // No pop-up tab (phones block those after a wait): the confirmation page opens WhatsApp in the same tab.
-        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link, autoWa: true, fulfilment: base.fulfilment, recorded: saved });
+        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link, autoWa: false, fulfilment: base.fulfilment, recorded: saved });
         return;
       }
       if (payment === "cod") {

@@ -49,9 +49,9 @@ export function OrderConfirmation({ id }: { id: string }) {
       )}
       {o?.waLink && (
         <div className="mt-8 rounded-xl border border-gold/40 p-5">
-          <p className="text-sm text-cream/85">Final step: send your order to us on WhatsApp so we can confirm it.</p>
-          <a href={o.waLink} className="btn-gold mt-4 w-full">Send order on WhatsApp</a>
-          <p className="mt-2 text-xs text-muted">WhatsApp should open automatically. If it didn&apos;t, tap the button.</p>
+          <p className="text-sm font-medium text-cream">Send your order to us on WhatsApp</p>
+          <p className="mt-1 text-xs text-muted">Your order is already saved. Sending it on WhatsApp helps us confirm faster. This page stays open so you can pay below.</p>
+          <a href={o.waLink} target="_blank" rel="noopener" className="btn-gold mt-4 w-full" data-wa="order_send">Send order on WhatsApp</a>
         </div>
       )}
       {/* UPI for every order (fees are fixed, so the total is final). */}

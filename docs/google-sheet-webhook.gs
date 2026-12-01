@@ -1,5 +1,5 @@
 /**
- * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.3 (CRM + branch logins + fast reads + pickup points + campaigns + faster writes)
+ * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.4 (CRM + branch logins + fast reads + pickup points + campaigns + faster writes + order email alerts)
  *
  * Stores orders, leads, the product catalogue, branches, delivery coverage,
  * delivery settings and an audit trail in one Google Sheet. The website talks
@@ -300,6 +300,7 @@ var ACTIONS = {
     if (!o.status) o.status = "New";
     append_("Orders", o);
     upsertCustomerFromOrder_(o);
+    alertNewOrder_(o);
     return { ok: true, orderId: o.orderId };
   },
 
@@ -644,4 +645,42 @@ function upsertCustomerFromOrder_(o) {
   row.updatedAt = now_();
   writeRow_("Customers", row._row, row);
   audit_("Customers", phone, "order", "", o.orderId, "website");
+}
+
+
+/**
+ * Free email alert for each new order (Gmail notification on your phone).
+ * Setup: Project Settings → Script Properties → add ALERT_EMAIL = your Gmail address.
+ * Optional: CRM_URL (default https://ab-glow-beauty-shop.vercel.app/admin/orders/).
+ * Never blocks or fails an order: any email problem is ignored.
+ */
+function alertNewOrder_(o) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var to = props.getProperty("ALERT_EMAIL");
+    if (!to) return;
+    var crm = props.getProperty("CRM_URL") || "https://ab-glow-beauty-shop.vercel.app/admin/orders/";
+    var lines = [];
+    try {
+      JSON.parse(o.itemsJson || "[]").forEach(function (i) { lines.push("- " + i.name + " x" + i.qty + " = Rs " + i.total); });
+    } catch (e) {
+      if (o.items) lines.push(String(o.items));
+    }
+    var body = [
+      "New order " + o.orderId,
+      "",
+      lines.join("\n"),
+      "",
+      "Total: Rs " + o.total + "  (" + (o.paymentType || "") + ")",
+      "Customer: " + (o.customer || "(no name)") + "  ·  " + o.phone,
+      "Address: " + (o.address || "(not given — will share on WhatsApp)"),
+      o.pincode ? "Pincode: " + o.pincode : "",
+      "Branch: " + (o.branch || "To confirm"),
+      "",
+      "Open in CRM: " + crm + encodeURIComponent(o.orderId),
+    ].filter(function (l) { return l !== ""; }).join("\n");
+    MailApp.sendEmail({ to: to, subject: "🛒 New order " + o.orderId + " · Rs " + o.total, body: body });
+  } catch (e) {
+    // ignore: an email problem must never stop an order
+  }
 }
