@@ -25,7 +25,12 @@ export const site = {
   reviewUrl: process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL || "",
 
   /** WhatsApp number for orders, country code + number, no "+" or spaces. */
-  whatsappNumber: "916305927791",
+  /**
+   * TESTING: all WhatsApp messages go to 90003 14625.
+   * To go back to the original number, change both values to "916305927791"
+   * (or set NEXT_PUBLIC_WHATSAPP_NUMBER / NEXT_PUBLIC_ORDER_WHATSAPP in Vercel).
+   */
+  whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "919000314625",
   /** WhatsApp number that receives ORDERS (checkout "Order on WhatsApp", payment screenshots). */
   orderWhatsappNumber: process.env.NEXT_PUBLIC_ORDER_WHATSAPP || "919000314625",
   supportPhone: "6305927791",

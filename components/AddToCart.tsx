@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { canOrder, type Product } from "@/data/products";
 import { inr } from "@/lib/format";
+import { site } from "@/config/site";
 import { track } from "@/lib/analytics";
 import { useCart } from "./CartProvider";
 
@@ -25,7 +26,7 @@ export function AddToCart({ p }: { p: Product }) {
           data-wa="product"
           target="_blank"
           rel="noopener"
-          href={`https://wa.me/916305927791?text=${encodeURIComponent(`Hi, I'd like the price of ${p.name}.`)}`}
+          href={`https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(`Hi, I'd like the price of ${p.name}.`)}`}
         >
           Ask on WhatsApp
         </a>
@@ -42,7 +43,7 @@ export function AddToCart({ p }: { p: Product }) {
           data-wa="restock"
           target="_blank"
           rel="noopener"
-          href={`https://wa.me/916305927791?text=${encodeURIComponent(`Hi, please tell me when ${p.name} is back in stock.`)}`}
+          href={`https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent(`Hi, please tell me when ${p.name} is back in stock.`)}`}
         >
           Notify me on WhatsApp
         </a>
