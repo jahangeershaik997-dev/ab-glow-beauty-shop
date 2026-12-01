@@ -43,18 +43,27 @@ export function ProductsEditor({ initial, rev: initialRev, seeded }: { initial: 
 
   return (
     <div className="space-y-3">
-      {rows.map((p, i) => {
+      {/* Products shown in the shop first; hidden ones at the bottom (edits keep the original order). */}
+      {rows
+        .map((p, i) => [p, i] as const)
+        .sort((a, b) => Number(!!a[0].hidden) - Number(!!b[0].hidden))
+        .map(([p, i], pos, arr) => {
         const isOpen = open === p.slug;
+        const firstHidden = p.hidden && (pos === 0 || !arr[pos - 1][0].hidden);
         return (
-          <Card key={i}>
+          <div key={i}>
+          {firstHidden && <p className="mb-2 mt-6 px-1 text-xs font-semibold uppercase tracking-[0.18em] text-muted">Hidden from the shop</p>}
+          <Card>
             <button type="button" className="flex w-full items-center justify-between gap-2 text-left" onClick={() => setOpen(isOpen ? null : p.slug)} aria-expanded={isOpen}>
               <span>
                 <span className="font-serif text-xl">{p.name || "New product"}</span>
-                <span className="ml-2 text-sm text-muted">{p.price ? `₹${p.price}` : "TBA"} · {p.size}</span>
+                <span className="ml-2 text-sm text-muted">{p.status === "on-request" ? "Ask for price" : p.price ? `₹${p.price}` : "TBA"} · {p.size}</span>
               </span>
               <span className="flex shrink-0 gap-1">
                 {p.hidden && <Badge>Hidden</Badge>}
                 {p.status === "coming-soon" && <Badge tone="gold">Coming soon</Badge>}
+                {p.status === "on-request" && <Badge tone="blue">Price on request</Badge>}
+                {!p.hidden && <Badge tone="green">In shop</Badge>}
                 {!p.image && <Badge tone="red">No photo</Badge>}
               </span>
             </button>
@@ -93,6 +102,7 @@ export function ProductsEditor({ initial, rev: initialRev, seeded }: { initial: 
               </div>
             )}
           </Card>
+          </div>
         );
       })}
       <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-line/10 bg-ink/95 px-4 py-3 backdrop-blur">
