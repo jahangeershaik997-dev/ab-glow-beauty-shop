@@ -8,6 +8,7 @@ import { sheetConfig } from "@/lib/sheet";
 import { loadStoreForPage } from "@/lib/store";
 import { branchIssues } from "@/data/branches";
 import { inr } from "@/lib/format";
+import { reorderList } from "@/lib/reorders";
 import { Filters } from "@/components/admin/Filters";
 import { Badge, Card, Empty, PageTitle, SetupRequired, SheetError, statusTone } from "@/components/admin/ui";
 
@@ -95,7 +96,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
       </>
     );
 
-  const { o, e, f } = await scopedLists(session!);
+  const { o, c, e, f } = await scopedLists(session!);
   const qs = new URLSearchParams(Object.entries(sp).filter(([, v]) => v) as [string, string][]).toString();
   const inRange = (iso: string) => {
     if (!sp.from && !sp.to) return true;
@@ -136,6 +137,14 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
   const activePeriod = periods.find((p) => (p.from || "") === (sp.from || "") && (p.to || "") === (sp.to || ""))?.k;
   const orderValue = live.reduce((a, x) => a + x.total, 0);
   const collectedValue = collected.reduce((a, x) => a + x.total, 0);
+  // Daily summary (all orders in scope, independent of the period filter).
+  const allLive = (o.ok ? o.orders : []).filter((x) => x.status !== "Cancelled");
+  const yesterday = istDay(Date.now() - 86400000);
+  const day = (d: string) => allLive.filter((x) => x.createdAt && istDay(Date.parse(x.createdAt)) === d);
+  const yOrders = day(yesterday);
+  const tOrders = day(today);
+  const openNow = allLive.filter((x) => PENDING_STATUSES.includes(x.status)).length;
+  const reorderDue = o.ok && c.ok ? reorderList(o.orders, c.items).filter((r) => !r.lapsed).length : 0;
   const recent = [...live].sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0, 5);
   const when = (iso: string) => (iso ? new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
 
@@ -172,6 +181,25 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
 
       {(!o.ok || !e.ok || !f.ok) && <div className="mt-3"><SheetError error={[!o.ok && o.error, !e.ok && e.error, !f.ok && f.error].filter(Boolean).join(" · ")} /></div>}
 
+      {/* Daily summary */}
+      <div className="mt-4 grid grid-cols-3 divide-x divide-line/10 overflow-hidden rounded-2xl border border-line/10 bg-ink2 text-center">
+        <div className="p-3">
+          <p className="text-[11px] uppercase tracking-wider text-muted">Yesterday</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-cream">{yOrders.length} <span className="text-xs font-normal text-muted">orders</span></p>
+          <p className="text-xs tabular-nums text-cream/80">{inr(yOrders.reduce((a, x) => a + x.total, 0))}</p>
+        </div>
+        <div className="p-3">
+          <p className="text-[11px] uppercase tracking-wider text-muted">Today</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-cream">{tOrders.length} <span className="text-xs font-normal text-muted">orders</span></p>
+          <p className="text-xs tabular-nums text-cream/80">{inr(tOrders.reduce((a, x) => a + x.total, 0))}</p>
+        </div>
+        <Link href="/admin/orders" className="p-3">
+          <p className="text-[11px] uppercase tracking-wider text-muted">Open now</p>
+          <p className="mt-1 text-lg font-semibold tabular-nums text-cream">{openNow}</p>
+          <p className="text-xs text-cream/80">to deliver</p>
+        </Link>
+      </div>
+
       {/* KPIs */}
       <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
         <Kpi href="/admin/orders" icon="▣" label="Orders" value={String(live.length)} hint={`${orders.length - live.length} cancelled in period`} />
@@ -200,6 +228,7 @@ export default async function Dashboard({ searchParams }: { searchParams: SP }) 
         <Row href="/admin/enquiries?stage=New" label="New enquiries" count={newEnq.length} tone="bg-royal/10 text-royal" />
         <Row href="/admin/follow-ups" label={`Follow-ups due today${mine(dueToday) ? ` (${mine(dueToday)} yours)` : ""}`} count={dueToday.length} tone="bg-royal/10 text-royal" />
         <Row href="/admin/follow-ups" label="Overdue follow-ups" count={overdue.length} tone="bg-red-500/10 text-red-700" />
+        <Row href="/admin/reorders" label="Customers due to reorder" count={reorderDue} tone="bg-emerald-500/10 text-emerald-700" />
         {isOwner && <Row href="/admin/orders?branch=_unassigned" label="Orders needing a branch" count={needsBranch.length} tone="bg-red-500/10 text-red-700" />}
       </div>
 

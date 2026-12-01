@@ -44,7 +44,7 @@ export function ProductPicker({ products }: { products: Product[] }) {
               {added ? "Added to cart" : "Add to cart"}
             </button>
           ) : (
-            <span className="inline-flex min-h-[48px] items-center rounded-full border border-deep/20 px-7 text-deep/60">Coming soon</span>
+            <span className="inline-flex min-h-[48px] items-center rounded-full border border-deep/20 px-7 text-deep/60">{p.status === "out-of-stock" ? "Out of stock" : p.status === "on-request" ? "Ask for price" : "Coming soon"}</span>
           )}
           {added ? (
             <Link href="/cart" className="btn-outline-dark min-h-[48px] px-6">Go to cart</Link>

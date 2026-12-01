@@ -32,7 +32,9 @@ export function ProductCard({ p, light = false }: { p: Product; light?: boolean 
               Add
             </button>
           ) : (
-            p.status === "on-request" ? (
+            p.status === "out-of-stock" ? (
+              <span className="text-xs font-semibold uppercase tracking-wider text-red-700">Out of stock</span>
+            ) : p.status === "on-request" ? (
               <Link href={`/product/${p.slug}`} className="btn-gold-sm">Ask</Link>
             ) : (
               <span className="text-xs uppercase tracking-wider text-muted">Coming soon</span>

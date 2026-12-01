@@ -31,6 +31,14 @@ function templates(o: OrderRecord, pickup: PickupInfo | null): { key: string; la
     list.push({ key: "dispatched", label: "Out for delivery", text: `${hi} Your order ${o.orderId} is on the way, packed with an ice pack.` });
     list.push({ key: "delivered", label: "Delivered", text: `${hi} Your order ${o.orderId} has been delivered. Please refrigerate the cream. Thank you!` });
   }
+  if (o.status === "Delivered" || o.status === "Collected")
+    list.push({
+      key: "review",
+      label: "Ask for a review",
+      text: site.reviewUrl
+        ? `${hi} We hope you're enjoying your AB Glow cream! If you have a minute, a quick Google review helps us a lot: ${site.reviewUrl}\nThank you!`
+        : `${hi} We hope you're enjoying your AB Glow cream! We'd love to hear how you like it. Just reply here. Thank you!`,
+    });
   list.push({
     key: "paid",
     label: "Payment received",

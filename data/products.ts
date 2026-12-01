@@ -21,7 +21,7 @@ export type Product = {
   description: string;
   highlights: string[];
   image: string;
-  status: "available" | "coming-soon" | "on-request";
+  status: "available" | "coming-soon" | "on-request" | "out-of-stock";
   badge?: string;
   hidden?: boolean;
 };
@@ -133,5 +133,6 @@ export function canOrder(p: Product) {
 /** Price text for display. */
 export function priceLabel(p: Product) {
   if (p.status === "on-request") return "Ask for price";
+  if (p.status === "out-of-stock" && p.price !== null) return `₹${p.price.toLocaleString("en-IN")}`;
   return p.price !== null ? `₹${p.price.toLocaleString("en-IN")}` : "TBA";
 }

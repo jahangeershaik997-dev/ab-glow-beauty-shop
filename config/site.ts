@@ -21,6 +21,9 @@ export const site = {
     name: process.env.NEXT_PUBLIC_UPI_NAME || "AB Glow and Beauty Cream",
   },
 
+  /** Google review link for the "Ask for a review" message (Google Business Profile → Ask for reviews). Optional. */
+  reviewUrl: process.env.NEXT_PUBLIC_GOOGLE_REVIEW_URL || "",
+
   /** WhatsApp number for orders, country code + number, no "+" or spaces. */
   whatsappNumber: "916305927791",
   supportPhone: "6305927791",

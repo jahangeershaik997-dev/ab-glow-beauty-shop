@@ -63,6 +63,7 @@ export function ProductsEditor({ initial, rev: initialRev, seeded }: { initial: 
                 {p.hidden && <Badge>Hidden</Badge>}
                 {p.status === "coming-soon" && <Badge tone="gold">Coming soon</Badge>}
                 {p.status === "on-request" && <Badge tone="blue">Price on request</Badge>}
+                {p.status === "out-of-stock" && <Badge tone="red">Out of stock</Badge>}
                 {!p.hidden && <Badge tone="green">In shop</Badge>}
                 {!p.image && <Badge tone="red">No photo</Badge>}
               </span>
@@ -82,7 +83,7 @@ export function ProductsEditor({ initial, rev: initialRev, seeded }: { initial: 
                 <label>
                   <span className={labelCls}>Availability</span>
                   <select className={inputCls} value={p.status} onChange={(e) => set(i, { status: e.target.value as Row["status"] })}>
-                    <option value="available">Available to order</option><option value="coming-soon">Coming soon (cannot be ordered)</option><option value="on-request">Price on request (WhatsApp only)</option>
+                    <option value="available">Available to order</option><option value="coming-soon">Coming soon (cannot be ordered)</option><option value="on-request">Price on request (WhatsApp only)</option><option value="out-of-stock">Out of stock (shown, cannot be ordered)</option>
                   </select>
                 </label>
                 <label><span className={labelCls}>Badge (optional)</span><input className={inputCls} value={p.badge} maxLength={24} onChange={(e) => set(i, { badge: e.target.value })} /></label>

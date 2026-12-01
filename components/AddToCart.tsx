@@ -32,6 +32,23 @@ export function AddToCart({ p }: { p: Product }) {
       </div>
     );
 
+  if (p.status === "out-of-stock")
+    return (
+      <div className="mt-8 rounded-xl border border-red-500/30 p-5">
+        <p className="font-serif text-2xl text-red-700">Out of stock right now</p>
+        <p className="mt-1 text-sm text-cream/70">We&apos;re restocking. Message us and we&apos;ll tell you as soon as it&apos;s back.</p>
+        <a
+          className="btn-gold mt-4 w-full"
+          data-wa="restock"
+          target="_blank"
+          rel="noopener"
+          href={`https://wa.me/916305927791?text=${encodeURIComponent(`Hi, please tell me when ${p.name} is back in stock.`)}`}
+        >
+          Notify me on WhatsApp
+        </a>
+      </div>
+    );
+
   if (!canOrder(p))
     return (
       <div className="mt-8 rounded-xl border border-gold/30 p-5">
