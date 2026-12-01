@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { site } from "@/config/site";
 import { inr } from "@/lib/format";
+import { PayIcon } from "./PayLogos";
 
 const upiQuery = (amount: number, orderId: string) =>
   new URLSearchParams({ pa: site.upi.id, pn: site.upi.name, am: amount.toFixed(2), cu: "INR", tn: `Order ${orderId}` })
@@ -19,10 +20,10 @@ export function upiLink(amount: number, orderId: string) {
 export function upiAppLinks(amount: number, orderId: string) {
   const q = upiQuery(amount, orderId);
   return [
-    { app: "PhonePe", href: `phonepe://pay?${q}`, cls: "bg-[#5f259f] text-white" },
-    { app: "Google Pay", href: `tez://upi/pay?${q}`, cls: "bg-white text-[#1a73e8] border border-line/15" },
-    { app: "Paytm", href: `paytmmp://pay?${q}`, cls: "bg-[#00baf2] text-white" },
-    { app: "Other UPI app", href: `upi://pay?${q}`, cls: "bg-ink text-cream border border-line/15" },
+    { app: "PhonePe", href: `phonepe://pay?${q}` },
+    { app: "Google Pay", href: `tez://upi/pay?${q}` },
+    { app: "Paytm", href: `paytmmp://pay?${q}` },
+    { app: "Other UPI", href: `upi://pay?${q}` },
   ];
 }
 
@@ -47,8 +48,14 @@ export function UpiPay({ amount, orderId }: { amount: number; orderId: string })
         <p className="text-sm font-medium text-cream">Pay on this phone</p>
         <div className="mt-2 grid grid-cols-2 gap-2">
           {upiAppLinks(amount, orderId).map((a) => (
-            <a key={a.app} href={a.href} className={`flex min-h-[48px] items-center justify-center rounded-xl px-3 text-sm font-semibold ${a.cls}`}>
-              {a.app}
+            <a key={a.app} href={a.href} className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-line/15 bg-white px-3 text-sm font-semibold text-[#1f2937] shadow-sm active:scale-[0.98]">
+              {a.app === "Other UPI" ? (
+                <span className="grid h-6 w-6 place-items-center rounded-md bg-[#097939] text-[9px] font-bold text-white" aria-hidden>UPI</span>
+              ) : (
+                <PayIcon app={a.app} className={a.app === "PhonePe" ? "h-6 w-6" : "h-9 w-20"} />
+              )}
+              {/* Google Pay / Paytm logos already show the name */}
+              <span className={a.app === "Google Pay" || a.app === "Paytm" ? "sr-only" : ""}>{a.app}</span>
             </a>
           ))}
         </div>
