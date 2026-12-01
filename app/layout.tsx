@@ -1,10 +1,30 @@
 import type { Metadata, Viewport } from "next";
-import { Playfair_Display, Montserrat } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { site } from "@/config/site";
 
-const serif = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-serif", display: "swap" });
-const sans = Montserrat({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const serif = localFont({
+  variable: "--font-serif",
+  display: "swap",
+  src: [
+    { path: "./fonts/playfair-display-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/playfair-display-latin-500-italic.woff2", weight: "500", style: "italic" },
+    { path: "./fonts/playfair-display-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/playfair-display-latin-600-italic.woff2", weight: "600", style: "italic" },
+    { path: "./fonts/playfair-display-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/playfair-display-latin-700-italic.woff2", weight: "700", style: "italic" },
+  ],
+});
+const sans = localFont({
+  variable: "--font-sans",
+  display: "swap",
+  src: [
+    { path: "./fonts/montserrat-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/montserrat-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/montserrat-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/montserrat-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
