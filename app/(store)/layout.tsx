@@ -8,6 +8,7 @@ import { StickyOrder } from "@/components/StickyOrder";
 import { LeadPopup } from "@/components/LeadPopup";
 import { InstallPrompt } from "@/components/InstallPrompt";
 import { Analytics } from "@/components/Analytics";
+import { VisitCounter } from "@/components/VisitCounter";
 import { ClientBoot } from "@/components/ClientBoot";
 import { ConsentBanner } from "@/components/ConsentBanner";
 import { sheetConfig } from "@/lib/sheet";
@@ -33,6 +34,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <ClientBoot />
       <ConsentBanner />
       <Analytics />
+      <VisitCounter />
     </StoreProvider>
   );
 }

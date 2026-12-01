@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@vercel/analytics": "^1.6.1",
     "next": "^15.5.29",
     "qrcode": "^1.5.4",
     "razorpay": "^2.9.8",

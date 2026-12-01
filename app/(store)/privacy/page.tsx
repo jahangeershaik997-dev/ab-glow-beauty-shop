@@ -14,6 +14,7 @@ export default function Page() {
         <li>Your WhatsApp number if you sign up for our first-order offer.</li>
         <li>Your approximate location, only if you tap &ldquo;Use my location&rdquo;. It is used once in your browser to find your nearest store and is not stored.</li>
         <li>Basic usage data (pages visited, how you found us) through Google Analytics and Meta Pixel, if enabled.</li>
+        <li>Anonymous visit counts (page, referring site, country and device type) through Vercel Web Analytics. This uses no cookies and does not identify you.</li>
       </ul>
       <h2>Why we use it</h2>
       <ul>
@@ -24,7 +25,7 @@ export default function Page() {
       <h2>Consent and your rights</h2>
       <p>You give consent by ticking the checkbox on our forms. You can withdraw consent at any time by replying STOP on WhatsApp or contacting us. You may ask us to access, correct or delete your data, and to name a nominee, as provided under the DPDP Act.</p>
       <h2>Sharing</h2>
-      <p>We share data only with service providers who help us run the shop: Razorpay (payments), Google (order records and analytics), Meta (advertising) and our delivery staff. We do not sell your data.</p>
+      <p>We share data only with service providers who help us run the shop: Razorpay (payments), Google (order records and analytics), Vercel (website hosting and anonymous visit counts), Meta (advertising) and our delivery staff. We do not sell your data.</p>
       <h2>Payments</h2>
       <p>Card and UPI details are handled by Razorpay. We never see or store them.</p>
       <h2>Retention</h2>
