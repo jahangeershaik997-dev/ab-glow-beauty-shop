@@ -75,7 +75,7 @@ export function DeliveryCheck({ onChange, compact = false }: { onChange?: (s: De
   const eta = deliveryEta(store.settings);
 
   return (
-    <div className={compact ? "" : "rounded-xl border border-white/10 bg-ink2 p-5"}>
+    <div className={compact ? "" : "rounded-xl border border-line/10 bg-ink2 p-5"}>
       {!compact && <p className="eyebrow">Check same-day delivery</p>}
       <div className="mt-3 flex gap-2">
         <label className="flex-1">

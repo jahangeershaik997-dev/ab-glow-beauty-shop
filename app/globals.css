@@ -3,20 +3,37 @@
 @tailwind utilities;
 
 @layer base {
+  /* Dark theme (CRM default). */
+  :root {
+    --c-ink: 11 15 26; --c-ink2: 19 24 38; --c-gold: 212 175 97; --c-gold2: 227 197 132;
+    --c-cream: 244 239 230; --c-muted: 169 175 191; --c-line: 255 255 255; --c-deep: 11 15 26; --c-royal: 31 58 200;
+  }
+  /* Storefront theme: light cream page, royal-blue text and bands, gold accents (matches the jar label). */
+  .theme-light {
+    --c-ink: 248 246 240; --c-ink2: 255 255 255; --c-gold: 201 157 47; --c-gold2: 216 178 84;
+    --c-cream: 22 35 120; --c-muted: 92 99 122; --c-line: 22 35 120; --c-deep: 22 35 120; --c-royal: 31 58 200;
+    color-scheme: light;
+  }
+  /* Royal-blue band (hero, header, founder): white text inside. */
+  .band {
+    --c-cream: 255 255 255; --c-muted: 214 222 250; --c-line: 255 255 255; --c-ink2: 35 62 190; --c-ink: 26 45 160;
+    background-image: linear-gradient(135deg, #2747E0 0%, #1A2FA8 60%, #14237E 100%);
+    color: #fff;
+  }
   html { -webkit-tap-highlight-color: transparent; scroll-behavior: smooth; }
   body { @apply bg-ink font-sans text-cream antialiased; }
   h1, h2, h3 { @apply font-serif font-medium; }
-  :focus-visible { outline: 2px solid #D4AF61; outline-offset: 2px; }
+  :focus-visible { outline: 2px solid rgb(var(--c-gold)); outline-offset: 2px; }
 }
 
 @layer components {
   .container-x { @apply mx-auto w-full max-w-6xl px-5 md:px-8; }
   .eyebrow { @apply text-[11px] font-medium uppercase tracking-[0.24em] text-gold; }
-  .btn-gold { @apply inline-flex min-h-[48px] items-center justify-center rounded-full bg-gold px-7 text-[15px] font-semibold text-ink transition hover:bg-gold2 disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-gold-sm { @apply inline-flex min-h-[40px] items-center justify-center rounded-full bg-gold px-5 text-sm font-semibold text-ink transition hover:bg-gold2; }
-  .btn-outline { @apply inline-flex min-h-[48px] items-center justify-center rounded-full border border-gold/60 px-6 text-[15px] font-medium text-gold transition hover:bg-gold hover:text-ink disabled:opacity-50; }
-  .btn-outline-dark { @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-ink/20 px-4 text-sm font-medium text-ink transition hover:border-ink; }
-  .field { @apply w-full rounded-lg border border-white/15 bg-ink px-4 py-3.5 text-base text-cream outline-none transition placeholder:text-muted focus:border-gold; }
+  .btn-gold { @apply inline-flex min-h-[48px] items-center justify-center rounded-full bg-gold px-7 text-[15px] font-semibold text-deep transition hover:bg-gold2 disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-gold-sm { @apply inline-flex min-h-[40px] items-center justify-center rounded-full bg-gold px-5 text-sm font-semibold text-deep transition hover:bg-gold2; }
+  .btn-outline { @apply inline-flex min-h-[48px] items-center justify-center rounded-full border border-gold/60 px-6 text-[15px] font-medium text-gold transition hover:bg-gold hover:text-deep disabled:opacity-50; }
+  .btn-outline-dark { @apply inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border border-deep/20 px-4 text-sm font-medium text-deep transition hover:border-deep; }
+  .field { @apply w-full rounded-lg border border-line/15 bg-ink2 px-4 py-3.5 text-base text-cream outline-none transition placeholder:text-muted focus:border-gold; }
   .section { @apply py-16 md:py-24; }
   .h2 { @apply font-serif text-4xl leading-[1.05] md:text-5xl; }
   .prose-legal h2 { @apply mt-10 font-serif text-2xl text-cream; }

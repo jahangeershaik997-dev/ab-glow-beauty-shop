@@ -44,7 +44,7 @@ export function InstallPrompt() {
   return (
     <div className="fade-up fixed inset-x-3 bottom-24 z-40 rounded-xl border border-gold/30 bg-ink2 p-4 shadow-2xl md:hidden" role="dialog" aria-label="Install app">
       <div className="flex items-start gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gold font-serif font-semibold text-ink">AB</span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-gold font-serif font-semibold text-deep">AB</span>
         <div className="flex-1 text-sm">
           <p className="font-medium text-cream">Add AB Glow to your home screen</p>
           <p className="mt-0.5 text-xs text-muted">

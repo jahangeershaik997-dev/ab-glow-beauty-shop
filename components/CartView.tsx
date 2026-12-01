@@ -28,7 +28,7 @@ export function CartView() {
     <section className="container-x grid gap-10 py-10 md:grid-cols-[1fr_360px] md:py-16">
       <div>
         <h1 className="h2">Cart</h1>
-        <ul className="mt-8 divide-y divide-white/10 border-y border-white/10">
+        <ul className="mt-8 divide-y divide-line/10 border-y border-line/10">
           {priced.lines.map((l) => {
             const p = findProduct(store.products, l.slug)!;
             return (
@@ -45,7 +45,7 @@ export function CartView() {
                     <p className="font-semibold text-gold">{inr(l.total)}</p>
                   </div>
                   <div className="mt-auto flex items-center justify-between pt-3">
-                    <div className="flex h-10 items-center rounded-full border border-white/15">
+                    <div className="flex h-10 items-center rounded-full border border-line/15">
                       <button className="h-10 w-10 text-lg" onClick={() => setQty(l.slug, l.qty - 1)} aria-label={`Decrease ${l.name}`}>−</button>
                       <span className="w-6 text-center tabular-nums">{l.qty}</span>
                       <button className="h-10 w-10 text-lg" onClick={() => setQty(l.slug, l.qty + 1)} aria-label={`Increase ${l.name}`}>+</button>
@@ -58,18 +58,18 @@ export function CartView() {
           })}
         </ul>
       </div>
-      <aside className="h-fit rounded-xl border border-white/10 bg-ink2 p-6 md:sticky md:top-24">
+      <aside className="h-fit rounded-xl border border-line/10 bg-ink2 p-6 md:sticky md:top-24">
         <h2 className="font-serif text-2xl">Summary</h2>
         <dl className="mt-5 space-y-2.5 text-sm">
           <Row k="Subtotal" v={inr(priced.subtotal)} />
           <Row k="Same-day delivery" v={inr(priced.deliveryFee)} />
           <Row k="Cold pack" v={inr(priced.coldPackFee)} />
-          <div className="border-t border-white/10 pt-3"><Row k="Total" v={inr(priced.total)} bold /></div>
+          <div className="border-t border-line/10 pt-3"><Row k="Total" v={inr(priced.total)} bold /></div>
         </dl>
         <p className="mt-4 text-xs text-muted">New here? Use {site.coupon.code} at checkout for ₹{site.coupon.amount} off your first order.</p>
         <Link href="/checkout" className="btn-gold mt-6 hidden w-full md:flex">Checkout</Link>
       </aside>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line/10 bg-ink/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <Link href="/checkout" className="btn-gold w-full">Checkout · {inr(priced.total)}</Link>
       </div>
     </section>

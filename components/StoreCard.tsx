@@ -5,14 +5,14 @@ import { ChatIcon, PhoneIcon, PinIcon } from "./Icons";
 export function StoreCard({ b }: { b: Branch }) {
   const wa = `https://wa.me/91${b.phones[0]}?text=${encodeURIComponent(`Hi AB Glow ${b.name}, I would like to order.`)}`;
   return (
-    <article className="flex flex-col rounded-xl border border-ink/10 bg-white p-5">
+    <article className="flex flex-col rounded-xl border border-deep/10 bg-white p-5">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-serif text-2xl text-ink">{b.name}</h3>
+        <h3 className="font-serif text-2xl text-deep">{b.name}</h3>
         {b.isHeadOffice && <span className="rounded-full bg-ink px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gold">Head office</span>}
-        {b.city === "Nizamabad" && <span className="rounded-full border border-ink/20 px-2.5 py-1 text-[10px] uppercase tracking-wider text-ink/70">Nizamabad</span>}
+        {b.city === "Nizamabad" && <span className="rounded-full border border-deep/20 px-2.5 py-1 text-[10px] uppercase tracking-wider text-deep/70">Nizamabad</span>}
       </div>
-      <p className="mt-2 text-sm text-ink/70">{b.address}</p>
-      <p className="mt-2 text-sm text-ink/80">
+      <p className="mt-2 text-sm text-deep/70">{b.address}</p>
+      <p className="mt-2 text-sm text-deep/80">
         {b.phones.map((p, i) => (
           <a key={p} href={`tel:+91${p}`} className="hover:underline">
             {i > 0 && " · "}+91 {p}

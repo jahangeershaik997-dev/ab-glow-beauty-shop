@@ -319,7 +319,7 @@ export function CheckoutForm() {
             <legend className="eyebrow">How would you like to receive it?</legend>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {(["delivery", "pickup"] as const).map((v) => (
-                <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${fulfilment === v ? "border-gold bg-gold/5" : "border-white/15"}`}>
+                <label key={v} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 ${fulfilment === v ? "border-gold bg-gold/5" : "border-line/15"}`}>
                   <input
                     type="radio"
                     name="fulfilment"
@@ -370,7 +370,7 @@ export function CheckoutForm() {
               <input id="f-name" className="field" autoComplete="name" value={f.name} onChange={set("name")} />
             </Field>
             <Field id="phone" label="Mobile number (WhatsApp)" error={errors.phone}>
-              <div className="flex rounded-lg border border-white/15 bg-ink focus-within:border-gold">
+              <div className="flex rounded-lg border border-line/15 bg-ink focus-within:border-gold">
                 <span className="grid place-items-center pl-4 text-muted">+91</span>
                 <input id="f-phone" inputMode="numeric" autoComplete="tel-national" maxLength={10} className="w-full bg-transparent px-3 py-3.5 text-base text-cream outline-none" value={f.phone} onChange={set("phone")} />
               </div>
@@ -420,7 +420,7 @@ export function CheckoutForm() {
         </p>
       </div>
 
-      <aside className="h-fit rounded-xl border border-white/10 bg-ink2 p-6 md:sticky md:top-24">
+      <aside className="h-fit rounded-xl border border-line/10 bg-ink2 p-6 md:sticky md:top-24">
         <h2 className="font-serif text-2xl">Your order</h2>
         <ul className="mt-4 space-y-2 text-sm">
           {priced.lines.map((l) => (
@@ -435,13 +435,13 @@ export function CheckoutForm() {
           <button type="button" onClick={applyCoupon} className="btn-outline min-h-0 px-4 text-sm">Apply</button>
         </div>
         {couponMsg && <p className={`mt-2 text-xs ${coupon ? "text-gold" : "text-red-300"}`}>{couponMsg}</p>}
-        <dl className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-sm">
+        <dl className="mt-5 space-y-2.5 border-t border-line/10 pt-4 text-sm">
           <Row k="Subtotal" v={inr(priced.subtotal)} />
           {isPickup ? <Row k="Pickup charge" v={inr(priced.pickupFee)} /> : <Row k="Same-day delivery" v={inr(priced.deliveryFee)} />}
           {(!isPickup || priced.coldPackFee > 0) && <Row k="Cold pack" v={inr(priced.coldPackFee)} />}
           {priced.codFee > 0 && <Row k="COD fee" v={inr(priced.codFee)} />}
           {priced.discount > 0 && <Row k={`Coupon ${coupon}`} v={`−${inr(priced.discount)}`} />}
-          <div className="border-t border-white/10 pt-3"><Row k="Total" v={inr(priced.total)} bold /></div>
+          <div className="border-t border-line/10 pt-3"><Row k="Total" v={inr(priced.total)} bold /></div>
         </dl>
         <div className="mt-5 rounded-lg border border-gold/30 p-3 text-xs leading-relaxed text-cream/80">
           {isPickup ? (
@@ -461,7 +461,7 @@ export function CheckoutForm() {
         <button className="btn-gold mt-6 hidden w-full md:flex" disabled={busy || rzpOn === null}>{ctaLabel}</button>
       </aside>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line/10 bg-ink/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <button className="btn-gold w-full" disabled={busy || rzpOn === null}>{ctaLabel}</button>
       </div>
     </form>
@@ -481,7 +481,7 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
 function PayOption({ v, cur, set, t, d }: { v: PaymentType; cur: PaymentType; set: (v: PaymentType) => void; t: string; d: string }) {
   const on = v === cur;
   return (
-    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${on ? "border-gold bg-gold/5" : "border-white/15"}`}>
+    <label className={`flex cursor-pointer items-center gap-3 rounded-xl border p-4 transition ${on ? "border-gold bg-gold/5" : "border-line/15"}`}>
       <input type="radio" name="payment" checked={on} onChange={() => set(v)} className="h-4 w-4 accent-gold" />
       <span>
         <span className="block font-medium text-cream">{t}</span>

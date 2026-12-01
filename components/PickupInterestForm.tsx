@@ -45,7 +45,7 @@ export function PickupInterestForm() {
       }}
     >
       <input className="field" placeholder="Your name" autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-      <div className="flex rounded-lg border border-white/15 bg-ink focus-within:border-gold">
+      <div className="flex rounded-lg border border-line/15 bg-ink focus-within:border-gold">
         <span className="grid place-items-center pl-4 text-muted">+91</span>
         <input className="w-full bg-transparent px-3 py-3.5 text-cream outline-none" inputMode="numeric" maxLength={10} placeholder="WhatsApp number" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/\D/g, "") })} />
       </div>

@@ -38,7 +38,7 @@ export function ConsentBanner() {
       {current && <p className="mt-2 text-xs text-muted">Current choice: {current === "granted" ? "allowed" : "not allowed"}.</p>}
       <div className="mt-3 flex gap-2">
         <button className="btn-gold-sm" onClick={() => choose("granted")}>Accept</button>
-        <button className="rounded-full border border-white/15 px-4 text-cream/80" onClick={() => choose("denied")}>{current === "granted" ? "Withdraw" : "No thanks"}</button>
+        <button className="rounded-full border border-line/15 px-4 text-cream/80" onClick={() => choose("denied")}>{current === "granted" ? "Withdraw" : "No thanks"}</button>
       </div>
     </div>
   );

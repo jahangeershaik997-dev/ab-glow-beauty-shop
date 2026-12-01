@@ -5,7 +5,7 @@ import { AnalyticsSettingsLink } from "./ConsentBanner";
 
 export function Footer() {
   return (
-    <footer className="border-t border-white/10 bg-ink pb-28 pt-14 md:pb-14">
+    <footer className="border-t border-line/10 bg-ink pb-28 pt-14 md:pb-14">
       <div className="container-x grid gap-10 md:grid-cols-4">
         <div className="md:col-span-2">
           <Logo />
@@ -32,7 +32,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <div className="container-x mt-12 border-t border-white/10 pt-6 text-xs text-muted">
+      <div className="container-x mt-12 border-t border-line/10 pt-6 text-xs text-muted">
         © {new Date().getFullYear()} {site.trademark}. All rights reserved. For external use only. Patch test before first use.
       </div>
     </footer>

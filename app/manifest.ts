@@ -13,8 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/?source=pwa",
     scope: "/",
     display: "standalone",
-    background_color: "#0B0F1A",
-    theme_color: "#0B0F1A",
+    background_color: "#F8F6F0",
+    theme_color: "#1A2FA8",
     orientation: "portrait",
     screenshots: [
       { src: "/screenshots/home.png", sizes: "1080x1920", type: "image/png", form_factor: "narrow", label: "AB Glow home" },

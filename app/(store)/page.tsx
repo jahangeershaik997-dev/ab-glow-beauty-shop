@@ -38,7 +38,7 @@ export default async function Home() {
   return (
     <>
       {/* Hero */}
-      <section className="relative overflow-hidden">
+      <section className="band relative overflow-hidden">
         <div className="container-x grid items-center gap-10 pb-16 pt-10 md:grid-cols-2 md:pb-24 md:pt-20">
           <div>
             <p className="eyebrow">Hyderabad skincare · Trademarked brand</p>
@@ -68,16 +68,16 @@ export default async function Home() {
                 <span className="mt-1 block text-sm text-cream/75">Free Ayurvedic soap included</span>
               </span>
             </Link>
-            <p className="absolute -bottom-4 left-6 rounded-full border border-gold/40 bg-ink px-4 py-2 text-xs text-cream/85">
-              From ₹500 · 50 g
-            </p>
+            {creams.length > 0 && <p className="absolute -bottom-4 left-6 rounded-full border border-gold/40 bg-ink px-4 py-2 text-xs text-cream/85">
+              From ₹{Math.min(...creams.map((c) => c.price ?? Infinity)).toLocaleString("en-IN")} · 50 g
+            </p>}
           </div>
         </div>
       </section>
 
       {/* Trust strip */}
-      <section className="border-y border-white/10 bg-ink2">
-        <ul className="container-x grid grid-cols-3 divide-x divide-white/10 py-5 text-center">
+      <section className="border-y border-line/10 bg-ink2">
+        <ul className="container-x grid grid-cols-3 divide-x divide-line/10 py-5 text-center">
           {[
             { i: <ShieldIcon />, t: "Trademarked brand" },
             { i: <StoreIcon />, t: "7 stores" },
@@ -92,12 +92,12 @@ export default async function Home() {
       </section>
 
       {/* Product picker */}
-      <section className="section bg-cream text-ink">
+      <section className="section bg-ink2">
         <div className="container-x">
           <Reveal>
             <p className="eyebrow !text-[#9a7a35]">Choose your glow</p>
-            <h2 className="h2 mt-3 text-ink">Our creams. One ritual.</h2>
-            <p className="mt-4 max-w-lg text-ink/70">Every AB Glow cream comes in a 50 g jar. Pick the one that suits your routine.</p>
+            <h2 className="h2 mt-3 text-deep">Our creams. One ritual.</h2>
+            <p className="mt-4 max-w-lg text-deep/70">Every AB Glow cream comes in a 50 g jar. Pick the one that suits your routine.</p>
           </Reveal>
           <Reveal delay={100} className="mt-10">
             <ProductPicker products={creams} />
@@ -115,7 +115,7 @@ export default async function Home() {
             <p className="eyebrow">How to use</p>
             <h2 className="h2 mt-3">Five simple steps, every night.</h2>
           </Reveal>
-          <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 md:grid-cols-5">
+          <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line/10 bg-line/10 md:grid-cols-5">
             {steps.map((s, i) => (
               <li key={s.n} className="bg-ink p-7">
                 <Reveal delay={i * 120}>
@@ -138,7 +138,7 @@ export default async function Home() {
       </section>
 
       {/* Skin type guide */}
-      <section id="skin-guide" className="section scroll-mt-16 border-t border-white/10 bg-ink2">
+      <section id="skin-guide" className="section scroll-mt-16 border-t border-line/10 bg-ink2">
         <div className="container-x">
           <Reveal>
             <p className="eyebrow">Skin type guide</p>
@@ -147,7 +147,7 @@ export default async function Home() {
           <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {skinGuide.map((g, i) => (
               <Reveal key={g.t} delay={i * 80}>
-                <div className="h-full rounded-xl border border-white/10 bg-ink p-6">
+                <div className="h-full rounded-xl border border-line/10 bg-ink p-6">
                   <p className="font-serif text-2xl text-gold">{g.t}</p>
                   <p className="mt-2 text-cream/80">{g.d}</p>
                 </div>
@@ -168,7 +168,7 @@ export default async function Home() {
           </Reveal>
           <ul className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-5">
             {ingredients.map((g) => (
-              <li key={g.t} className="rounded-xl border border-white/10 p-5">
+              <li key={g.t} className="rounded-xl border border-line/10 p-5">
                 <p className="font-serif text-xl text-cream">{g.t}</p>
                 <p className="mt-1 text-sm text-muted">{g.d}</p>
               </li>
@@ -178,7 +178,7 @@ export default async function Home() {
       </section>
 
       {/* Founder */}
-      <section id="founder" className="section scroll-mt-16 border-t border-white/10 bg-ink2">
+      <section id="founder" className="band section scroll-mt-16">
         <div className="container-x grid items-center gap-10 md:grid-cols-[320px_1fr]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/brand/founder.jpg" alt="Abdullah Baakra, founder of AB Glow and Beauty Cream" className="mx-auto aspect-[4/5] w-full max-w-xs rounded-2xl object-cover" loading="lazy" />
@@ -189,7 +189,7 @@ export default async function Home() {
             <p className="mt-5 max-w-xl leading-relaxed text-cream/80">Our mission is to provide premium skincare products with quality, trust and customer satisfaction.</p>
             <div className="mt-6 flex flex-wrap gap-3 text-sm">
               <a className="btn-gold-sm" href="tel:+916305927791">Call 63059 27791</a>
-              <a className="rounded-full border border-white/15 px-4 py-2 text-cream/85 hover:border-gold" href="tel:+919703029504">Call 97030 29504</a>
+              <a className="rounded-full border border-line/15 px-4 py-2 text-cream/85 hover:border-gold" href="tel:+919703029504">Call 97030 29504</a>
             </div>
           </Reveal>
         </div>
@@ -203,17 +203,17 @@ export default async function Home() {
           <p className="mx-auto mt-3 max-w-xl text-cream/70">Shops, salons and distributors are welcome to enquire about wholesale and dealership.</p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
             <a className="btn-gold" href={`https://wa.me/${site.whatsappNumber}?text=${encodeURIComponent("Hi, I'm interested in AB Glow wholesale/dealership.")}`} target="_blank" rel="noopener" data-wa="wholesale">Wholesale enquiry</a>
-            <a className="rounded-full border border-white/15 px-6 py-3 text-cream/85 hover:border-gold" href="tel:+916305927791">Call us</a>
+            <a className="rounded-full border border-line/15 px-6 py-3 text-cream/85 hover:border-gold" href="tel:+916305927791">Call us</a>
           </div>
         </div>
       </section>
 
       {/* Stores */}
-      <section className="section bg-cream text-ink">
+      <section className="section bg-ink2">
         <div className="container-x">
           <Reveal>
             <p className="eyebrow !text-[#9a7a35]">Visit us</p>
-            <h2 className="h2 mt-3 text-ink">{activeBranches.length} stores, open for you.</h2>
+            <h2 className="h2 mt-3 text-deep">{activeBranches.length} stores, open for you.</h2>
           </Reveal>
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {activeBranches.slice(0, 3).map((b) => <StoreCard key={b.id} b={b} />)}

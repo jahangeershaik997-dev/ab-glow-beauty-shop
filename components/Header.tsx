@@ -32,7 +32,7 @@ export function Header() {
   return (
     <header
       className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
-        scrolled ? "border-white/10 bg-ink/95 backdrop-blur" : "border-transparent bg-ink"
+        scrolled ? "band border-line/10 shadow-lg" : "band border-transparent"
       }`}
     >
       <div className="container-x flex h-16 items-center justify-between">
@@ -48,7 +48,7 @@ export function Header() {
           <Link href="/cart" className="relative grid h-11 w-11 place-items-center text-cream hover:text-gold" aria-label={`Cart, ${count} items`}>
             <BagIcon className="h-6 w-6" />
             {ready && count > 0 && (
-              <span className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-semibold text-ink">
+              <span className="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[11px] font-semibold text-deep">
                 {count}
               </span>
             )}
@@ -64,10 +64,10 @@ export function Header() {
         </div>
       </div>
       {open && (
-        <nav className="border-t border-white/10 bg-ink md:hidden" aria-label="Mobile">
+        <nav className="border-t border-line/10 bg-ink md:hidden" aria-label="Mobile">
           <div className="container-x flex flex-col py-2">
             {[...nav, { href: "/cart", label: "Cart" }].map((n) => (
-              <Link key={n.href} href={n.href} className="border-b border-white/5 py-3.5 font-serif text-xl text-cream last:border-0">
+              <Link key={n.href} href={n.href} className="border-b border-line/5 py-3.5 font-serif text-xl text-cream last:border-0">
                 {n.label}
               </Link>
             ))}

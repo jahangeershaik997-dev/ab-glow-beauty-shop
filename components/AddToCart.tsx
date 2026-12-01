@@ -42,7 +42,7 @@ export function AddToCart({ p }: { p: Product }) {
 
   const bar = (
     <div className="flex items-center gap-3">
-      <div className="flex h-12 items-center rounded-full border border-white/15">
+      <div className="flex h-12 items-center rounded-full border border-line/15">
         <button className="h-12 w-11 text-xl" onClick={() => setQty((q) => Math.max(1, q - 1))} aria-label="Decrease quantity">−</button>
         <span className="w-6 text-center tabular-nums" aria-live="polite">{qty}</span>
         <button className="h-12 w-11 text-xl" onClick={() => setQty((q) => Math.min(20, q + 1))} aria-label="Increase quantity">+</button>
@@ -60,7 +60,7 @@ export function AddToCart({ p }: { p: Product }) {
   return (
     <>
       <div className="mt-8 hidden md:block">{bar}</div>
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-ink/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line/10 bg-ink/95 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         {bar}
       </div>
     </>

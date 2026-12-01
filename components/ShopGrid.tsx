@@ -18,7 +18,7 @@ export function ShopGrid({ products }: { products: Product[] }) {
             aria-selected={cat === t.id}
             onClick={() => setCat(t.id)}
             className={`shrink-0 rounded-full border px-4 py-2.5 text-sm transition ${
-              cat === t.id ? "border-gold bg-gold text-ink" : "border-white/15 text-cream/80 hover:border-gold/60"
+              cat === t.id ? "border-gold bg-gold text-deep" : "border-line/15 text-cream/80 hover:border-gold/60"
             }`}
           >
             {t.label}
@@ -30,7 +30,7 @@ export function ShopGrid({ products }: { products: Product[] }) {
           {list.map((p) => <ProductCard key={p.slug} p={p} />)}
         </div>
       ) : (
-        <p className="mt-12 rounded-xl border border-white/10 bg-ink2 p-8 text-center text-cream/70">
+        <p className="mt-12 rounded-xl border border-line/10 bg-ink2 p-8 text-center text-cream/70">
           Coming soon. These products will be available online shortly. Visit any of our stores to ask about them.
         </p>
       )}

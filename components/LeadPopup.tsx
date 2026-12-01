@@ -93,7 +93,7 @@ export function LeadPopup({ enabled = true }: { enabled?: boolean }) {
             <p className="mt-2 text-sm text-cream/75">Enter your WhatsApp number and we will send your code.</p>
             <label className="mt-5 block">
               <span className="sr-only">WhatsApp number</span>
-              <div className="flex rounded-lg border border-white/15 bg-ink2 focus-within:border-gold">
+              <div className="flex rounded-lg border border-line/15 bg-ink2 focus-within:border-gold">
                 <span className="grid place-items-center pl-4 text-sm text-muted">+91</span>
                 <input
                   inputMode="numeric"

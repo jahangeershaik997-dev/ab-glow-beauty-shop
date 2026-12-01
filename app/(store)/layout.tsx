@@ -18,9 +18,10 @@ export const revalidate = 60;
 export default async function StoreLayout({ children }: { children: React.ReactNode }) {
   const { products, branches, coverage, settings, pickupPoints } = await getStore();
   return (
+    <div className="theme-light min-h-screen bg-ink text-cream">
     <StoreProvider value={{ products, branches, coverage, settings, pickupPoints: pickupPoints.filter(isPickupPublic).map(publicPickupView) }}>
       <CartProvider>
-        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-gold focus:px-3 focus:py-2 focus:text-ink">
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-gold focus:px-3 focus:py-2 focus:text-deep">
           Skip to content
         </a>
         <Header />
@@ -36,5 +37,6 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <Analytics />
       <VisitCounter />
     </StoreProvider>
+    </div>
   );
 }

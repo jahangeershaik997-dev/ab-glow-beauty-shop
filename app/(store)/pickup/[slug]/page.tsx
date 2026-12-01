@@ -61,7 +61,7 @@ export default async function PickupPage({ params }: { params: Promise<{ slug: s
       <p className="eyebrow">Order online · Collect here</p>
       <h1 className="h2 mt-3">{p.publicName}</h1>
       {p.area && <p className="mt-2 text-muted">{p.area}</p>}
-      <div className="mt-6 space-y-3 rounded-xl border border-white/10 bg-ink2 p-5 text-cream/85">
+      <div className="mt-6 space-y-3 rounded-xl border border-line/10 bg-ink2 p-5 text-cream/85">
         {p.addressApproved && p.address ? <p>{p.address}</p> : <p className="text-muted">The exact location is shared on WhatsApp once your order is confirmed.</p>}
         <p><span className="text-muted">Pickup hours:</span> {p.hours}</p>
         <p><span className="text-muted">Contact:</span> <a className="text-gold" href={`tel:+91${p.phone}`}>+91 {p.phone}</a></p>

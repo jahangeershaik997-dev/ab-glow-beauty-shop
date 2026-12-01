@@ -10,23 +10,23 @@ export function ProductCard({ p, light = false }: { p: Product; light?: boolean 
   const { add } = useCart();
   const orderable = canOrder(p);
   return (
-    <article className={`group flex flex-col overflow-hidden rounded-xl border ${light ? "border-ink/10 bg-white" : "border-white/10 bg-ink2"}`}>
+    <article className={`group flex flex-col overflow-hidden rounded-xl border ${light ? "border-deep/10 bg-white" : "border-line/10 bg-ink2"}`}>
       <Link href={`/product/${p.slug}`} className="relative block">
         <ProductImage p={p} />
         {p.badge && (
-          <span className="absolute left-3 top-3 rounded-full bg-gold px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-ink">
+          <span className="absolute left-3 top-3 rounded-full bg-gold px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-deep">
             {p.badge}
           </span>
         )}
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <Link href={`/product/${p.slug}`}>
-          <h3 className={`font-serif text-xl ${light ? "text-ink" : "text-cream"}`}>{p.name}</h3>
+          <h3 className={`font-serif text-xl ${light ? "text-deep" : "text-cream"}`}>{p.name}</h3>
         </Link>
-        <p className={`mt-1 text-xs ${light ? "text-ink/60" : "text-muted"}`}>{p.size}</p>
-        <p className={`mt-2 line-clamp-2 text-sm ${light ? "text-ink/70" : "text-cream/70"}`}>{p.short}</p>
+        <p className={`mt-1 text-xs ${light ? "text-deep/60" : "text-muted"}`}>{p.size}</p>
+        <p className={`mt-2 line-clamp-2 text-sm ${light ? "text-deep/70" : "text-cream/70"}`}>{p.short}</p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-          <span className={`text-lg font-semibold ${light ? "text-ink" : "text-gold"}`}>{priceLabel(p)}</span>
+          <span className={`text-lg font-semibold ${light ? "text-deep" : "text-gold"}`}>{priceLabel(p)}</span>
           {orderable ? (
             <button onClick={() => add(p.slug)} className="btn-gold-sm" aria-label={`Add ${p.name} to cart`}>
               Add

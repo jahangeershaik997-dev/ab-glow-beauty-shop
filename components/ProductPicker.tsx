@@ -27,24 +27,24 @@ export function ProductPicker({ products }: { products: Product[] }) {
               aria-selected={x.slug === sel}
               onClick={() => { setSel(x.slug); setAdded(false); }}
               className={`shrink-0 rounded-full border px-4 py-2.5 text-sm transition ${
-                x.slug === sel ? "border-ink bg-ink text-gold" : "border-ink/20 text-ink hover:border-ink"
+                x.slug === sel ? "border-ink bg-ink text-gold" : "border-deep/20 text-deep hover:border-ink"
               }`}
             >
               {x.name.replace("Glow ", "")}
             </button>
           ))}
         </div>
-        <h3 className="mt-6 font-serif text-4xl text-ink">{p.name}</h3>
-        <p className="mt-1 text-sm text-ink/60">{p.size}{p.badge ? ` · ${p.badge}` : ""}</p>
-        <p className="mt-4 text-ink/75">{p.description}</p>
-        <p className="mt-5 text-3xl font-semibold text-ink">{priceLabel(p)}</p>
+        <h3 className="mt-6 font-serif text-4xl text-deep">{p.name}</h3>
+        <p className="mt-1 text-sm text-deep/60">{p.size}{p.badge ? ` · ${p.badge}` : ""}</p>
+        <p className="mt-4 text-deep/75">{p.description}</p>
+        <p className="mt-5 text-3xl font-semibold text-deep">{priceLabel(p)}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           {canOrder(p) ? (
             <button onClick={() => { add(p.slug); setAdded(true); }} className="inline-flex min-h-[48px] items-center rounded-full bg-ink px-7 font-semibold text-gold">
               {added ? "Added to cart" : "Add to cart"}
             </button>
           ) : (
-            <span className="inline-flex min-h-[48px] items-center rounded-full border border-ink/20 px-7 text-ink/60">Coming soon</span>
+            <span className="inline-flex min-h-[48px] items-center rounded-full border border-deep/20 px-7 text-deep/60">Coming soon</span>
           )}
           {added ? (
             <Link href="/cart" className="btn-outline-dark min-h-[48px] px-6">Go to cart</Link>

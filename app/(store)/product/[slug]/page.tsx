@@ -72,7 +72,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <div className="mt-8">
             <DeliveryCheck />
           </div>
-          <div className="mt-6 rounded-xl border border-white/10 p-5 text-sm text-cream/75">
+          <div className="mt-6 rounded-xl border border-line/10 p-5 text-sm text-cream/75">
             <p className="font-medium text-cream">How to use</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               <li>Wash your face with the Ayurvedic soap provided.</li>
