@@ -1,4 +1,5 @@
 "use client";
+import { site } from "@/config/site";
 import { ProcessFlow } from "./ProcessFlow";
 
 import { useState } from "react";
@@ -30,6 +31,16 @@ function templates(o: OrderRecord, pickup: PickupInfo | null): { key: string; la
     list.push({ key: "dispatched", label: "Out for delivery", text: `${hi} Your order ${o.orderId} is on the way, packed with an ice pack.` });
     list.push({ key: "delivered", label: "Delivered", text: `${hi} Your order ${o.orderId} has been delivered. Please refrigerate the cream. Thank you!` });
   }
+  list.push({
+    key: "paid",
+    label: "Payment received",
+    text: `${hi} ✅ We have received your payment of ₹${o.total.toLocaleString("en-IN")} for order ${o.orderId}. Thank you!`,
+  });
+  list.push({
+    key: "upi",
+    label: "Pay by UPI (request)",
+    text: `${hi} Your order ${o.orderId} total is ₹${o.total.toLocaleString("en-IN")}. You can pay by UPI to ${site.upi.id} (${site.upi.name}) and send us the screenshot here. Thank you!`,
+  });
   return list;
 }
 const PAYMENTS = ["Unpaid", "Paid online", "Collected", "Refunded"];

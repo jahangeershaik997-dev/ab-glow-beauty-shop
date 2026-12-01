@@ -11,6 +11,16 @@ export const site = {
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://abglow.shop",
   instagram: "https://www.instagram.com/ab_glow_and_beauty",
 
+  /**
+   * UPI for "Pay by UPI" on the order page (free: money goes straight to this account; no gateway).
+   * Payments are NOT verified automatically: staff check the UPI app and mark the order "Collected".
+   * Override with NEXT_PUBLIC_UPI_ID / NEXT_PUBLIC_UPI_NAME in Vercel (e.g. a business UPI ID).
+   */
+  upi: {
+    id: process.env.NEXT_PUBLIC_UPI_ID || "9000314625-2@ybl",
+    name: process.env.NEXT_PUBLIC_UPI_NAME || "AB Glow and Beauty Cream",
+  },
+
   /** WhatsApp number for orders, country code + number, no "+" or spaces. */
   whatsappNumber: "916305927791",
   supportPhone: "6305927791",

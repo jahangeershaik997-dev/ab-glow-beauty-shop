@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { site } from "@/config/site";
 import { inr } from "@/lib/format";
 import { getLS, setLS } from "@/lib/storage";
+import { UpiPay } from "./UpiPay";
 
 type Last = { orderId: string; total: number; branch: string; branchPhone?: string; payment: string; eta: string; waLink?: string; autoWa?: boolean; items: { name: string; qty: number; total: number }[] };
 
@@ -52,6 +53,11 @@ export function OrderConfirmation({ id }: { id: string }) {
           <a href={o.waLink} className="btn-gold mt-4 w-full">Send order on WhatsApp</a>
           <p className="mt-2 text-xs text-muted">WhatsApp should open automatically. If it didn&apos;t, tap the button.</p>
         </div>
+      )}
+      {/* Pay by UPI only once a store is confirmed (otherwise the total could still change). */}
+      {o && o.branch !== "To confirm" && o.payment !== "Paid online" && o.total > 0 && <UpiPay amount={o.total} orderId={id} />}
+      {o && o.branch === "To confirm" && (
+        <p className="mt-6 text-sm text-muted">Payment: we&apos;ll confirm your delivery on WhatsApp first, then share how to pay (UPI or cash).</p>
       )}
       <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
         <a href={`https://wa.me/${o?.branchPhone ? "91" + o.branchPhone : site.whatsappNumber}?text=${encodeURIComponent(`Hi, checking on my order ${id}`)}`} target="_blank" rel="noopener" className="btn-gold">Message us on WhatsApp</a>
