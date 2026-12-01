@@ -170,7 +170,7 @@ export function CheckoutForm() {
     }
   }
 
-  function finish(data: { orderId: string; total: number; branch: string; branchPhone?: string; payment: string; waLink?: string; recorded?: boolean; fulfilment?: string }) {
+  function finish(data: { orderId: string; total: number; branch: string; branchPhone?: string; payment: string; waLink?: string; autoWa?: boolean; recorded?: boolean; fulfilment?: string }) {
     const phone = normalizePhone(f.phone);
     if (coupon) setLS(USED_KEY, Array.from(new Set([...getLS<string[]>(USED_KEY, []), phone])));
     // order_placed: only for an order the server SAVED. purchase: only for a verified online payment.
@@ -220,8 +220,6 @@ export function CheckoutForm() {
     };
     const branchName = pickup ? pickup.publicName : assigned ? assigned.branch.name : "To confirm";
     setBusy(true);
-    // Open the WhatsApp tab synchronously so popup blockers allow it.
-    const waWin = payment === "whatsapp" ? window.open("about:blank", "_blank") : null;
     try {
       if (payment === "whatsapp") {
         // Record the order (best effort), then open WhatsApp prefilled.
@@ -241,9 +239,9 @@ export function CheckoutForm() {
         if (priceChanged) throw new Error(priceChanged);
         const text = whatsappOrderText({ orderId, customer, priced, branchName: isPickup ? `Collect from ${branchLabel}` : branchLabel, payment: "To confirm on WhatsApp", coupon });
         const link = waLink(text);
-        if (waWin) waWin.location.href = link;
         track.whatsappClick("checkout_order", location.pathname);
-        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link, fulfilment: base.fulfilment, recorded: saved });
+        // No pop-up tab (phones block those after a wait): the confirmation page opens WhatsApp in the same tab.
+        finish({ orderId, total: priced.total, branch: branchLabel, payment: "WhatsApp", waLink: link, autoWa: true, fulfilment: base.fulfilment, recorded: saved });
         return;
       }
       if (payment === "cod") {
@@ -296,7 +294,6 @@ export function CheckoutForm() {
       });
       rzp.open();
     } catch (err) {
-      waWin?.close();
       if (err instanceof Error && /Prices or fees were updated/.test(err.message)) {
         // Reload so the page shows the server's current prices.
         setServerErr(err.message + " Refreshing…");
