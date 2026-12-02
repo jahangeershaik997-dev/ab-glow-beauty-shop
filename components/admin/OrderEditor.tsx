@@ -44,6 +44,12 @@ function templates(o: OrderRecord, pickup: PickupInfo | null): { key: string; la
     label: "Payment received",
     text: `${hi} ✅ We have received your payment of ₹${o.total.toLocaleString("en-IN")} for order ${o.orderId}. Thank you!`,
   });
+  if ((o.paymentStatus || "Unpaid") === "Unpaid" && o.status !== "Cancelled")
+    list.push({
+      key: "remind",
+      label: "Payment reminder",
+      text: `${hi} Gentle reminder: ₹${o.total.toLocaleString("en-IN")} is pending for order ${o.orderId}. You can pay by UPI to ${site.upi.id}. Please ignore if already paid. Thank you!`,
+    });
   list.push({
     key: "upi",
     label: "Pay by UPI (request)",
@@ -108,6 +114,10 @@ export function OrderEditor({
   return (
     <>
     <div className="mb-4"><ProcessFlow steps={steps} current={o.status} /></div>
+    <div className="mb-4 flex flex-wrap gap-2">
+      <a className="btn-gold-sm" href={`/admin/print/${encodeURIComponent(o.orderId)}`} target="_blank" rel="noopener">Print bill</a>
+      <a className="rounded-full border border-line/20 px-4 py-2 text-sm font-semibold text-cream" href={`/admin/print/${encodeURIComponent(o.orderId)}?type=slip`} target="_blank" rel="noopener">Delivery slip</a>
+    </div>
     <div className="grid gap-4 md:grid-cols-[1fr_340px]">
       <div className="space-y-4">
         {msg && (

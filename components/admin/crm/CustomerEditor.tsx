@@ -18,8 +18,11 @@ type Cust = {
   marketingConsent: "Yes" | "No";
   consentUpdatedAt: string;
   notes: string;
+  tags: string[];
   version: number;
 };
+
+const TAGS = ["VIP", "Wholesale", "Influencer", "Complaint", "Do not disturb"];
 
 export function CustomerEditor({ customer, branches }: { customer: Cust; branches: { id: string; name: string }[] }) {
   const api = useAdminApi();
@@ -70,6 +73,20 @@ export function CustomerEditor({ customer, branches }: { customer: Cust; branche
           </select>
         </label>
       </div>
+      <div className="mt-4">
+        <span className={labelCls}>Tags</span>
+        <div className="mt-1 flex flex-wrap gap-2">
+          {TAGS.map((t) => {
+            const on = (f.tags || []).includes(t);
+            return (
+              <button key={t} type="button" aria-pressed={on} onClick={() => setF({ ...f, tags: on ? f.tags.filter((x) => x !== t) : [...(f.tags || []), t] })}
+                className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? "border-gold bg-gold text-ink" : "border-line/20 text-cream/80"}`}>
+                {t}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <fieldset className="mt-4 space-y-2 rounded-lg border border-line/10 p-3 text-sm">
         <legend className="px-1 text-xs text-muted">Consent (last changed {fmtIST(c.consentUpdatedAt)})</legend>
         <label className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-gold" checked={f.orderUpdatesConsent === "Yes"} onChange={(e) => setF({ ...f, orderUpdatesConsent: e.target.checked ? "Yes" : "No" })} /> Order updates on WhatsApp</label>
@@ -81,7 +98,7 @@ export function CustomerEditor({ customer, branches }: { customer: Cust; branche
         disabled={busy}
         onClick={() =>
           save(
-            { name: f.name, area: f.area, address: f.address, landmark: f.landmark, pincode: f.pincode, preferredBranchId: f.preferredBranchId, orderUpdatesConsent: f.orderUpdatesConsent, marketingConsent: f.marketingConsent },
+            { name: f.name, area: f.area, address: f.address, landmark: f.landmark, pincode: f.pincode, preferredBranchId: f.preferredBranchId, orderUpdatesConsent: f.orderUpdatesConsent, marketingConsent: f.marketingConsent, tags: f.tags || [] },
             "details",
           )
         }

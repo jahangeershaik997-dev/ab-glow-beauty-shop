@@ -3,6 +3,7 @@ import { unstable_cache, revalidatePath, revalidateTag } from "next/cache";
 import { defaultProducts, type Product, type Category } from "@/data/products";
 import { defaultBranches, type Branch } from "@/data/branches";
 import { defaultCoverage, defaultSettings } from "@/data/delivery";
+import { parseCoupons } from "./coupons";
 import { defaultPickupPoints, type PickupPoint } from "@/data/pickup-points";
 import { callSheet, sheetConfig } from "./sheet";
 import { getSnapshot, refreshCrm } from "./snapshot";
@@ -78,6 +79,7 @@ export function normSettings(raw: Record<string, unknown>): DeliverySettings {
   };
   if (raw.extraHyderabadPincodes !== undefined) s.extraHyderabadPincodes = arr(raw.extraHyderabadPincodes);
   if (raw.nizamabadPincodes !== undefined) s.nizamabadPincodes = arr(raw.nizamabadPincodes);
+  if (raw.coupons !== undefined && String(raw.coupons).trim() !== "") s.coupons = parseCoupons(raw.coupons).coupons;
   return s;
 }
 

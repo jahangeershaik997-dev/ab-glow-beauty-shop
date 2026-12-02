@@ -5,6 +5,7 @@ import { isValidIndianPhone, normalizePhone } from "./format";
 import { priceCart, type CartLine, type Fulfilment, type PaymentType } from "./pricing";
 import { isPickupPublic, type PickupPoint } from "@/data/pickup-points";
 import { couponUsed } from "./sheet";
+import { findCoupon } from "./coupons";
 import { getStore } from "./store";
 import type { Customer } from "./order";
 
@@ -47,7 +48,7 @@ async function finishCheckout(
 ) {
   let coupon = input.coupon?.trim().toUpperCase() || null;
   let couponNote = "";
-  if (coupon && coupon !== site.coupon.code) {
+  if (coupon && !findCoupon(store.settings.coupons, coupon)) {
     coupon = null;
     couponNote = "Invalid coupon";
   }
@@ -141,7 +142,7 @@ export async function validateCheckout(input: CheckoutInput) {
 
   let coupon = input.coupon?.trim().toUpperCase() || null;
   let couponNote = "";
-  if (coupon && coupon !== site.coupon.code) {
+  if (coupon && !findCoupon(store.settings.coupons, coupon)) {
     coupon = null;
     couponNote = "Invalid coupon";
   }

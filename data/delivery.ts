@@ -31,4 +31,5 @@ export const defaultSettings: DeliverySettings = {
   hyderabadPinTo: 500100,
   extraHyderabadPincodes: [],
   nizamabadPincodes: nizamabadTown,
+  coupons: [{ code: site.coupon.code, amount: site.coupon.amount, percent: false, minSubtotal: site.coupon.minSubtotal }],
 };

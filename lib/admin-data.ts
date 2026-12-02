@@ -1,4 +1,5 @@
 import "server-only";
+import { parseCoupons } from "./coupons";
 import { site } from "@/config/site";
 import type { Product, Category } from "@/data/products";
 import type { Branch } from "@/data/branches";
@@ -421,9 +422,11 @@ export function validateSettings(raw: Record<string, unknown>): V<DeliverySettin
   if (typeof niz === "string") return { ok: false, error: niz };
   const overlap = extra.find((p) => niz.includes(p));
   if (overlap) return { ok: false, error: `Pincode ${overlap} cannot be in both Hyderabad and Nizamabad.` };
+  const cp = parseCoupons(raw.coupons);
+  if (cp.error) return { ok: false, error: cp.error };
   return {
     ok: true,
-    value: { ...(out as unknown as DeliverySettings), codEnabled: !!raw.codEnabled, extraHyderabadPincodes: extra, nizamabadPincodes: niz },
+    value: { ...(out as unknown as DeliverySettings), codEnabled: !!raw.codEnabled, extraHyderabadPincodes: extra, nizamabadPincodes: niz, coupons: cp.coupons },
   };
 }
 

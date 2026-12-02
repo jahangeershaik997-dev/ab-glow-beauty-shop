@@ -1,4 +1,4 @@
-import { site } from "@/config/site";
+import { couponDiscount, findCoupon } from "./coupons";
 import { findProduct, type Product } from "@/data/products";
 import type { DeliverySettings } from "./types";
 import type { PickupPoint } from "@/data/pickup-points";
@@ -46,9 +46,7 @@ export function priceCart(
   const pickupFee = has && pickup ? (pickup.pickupFee as number) : 0;
   const coldPackFee = !has ? 0 : pickup ? (pickup.coldPackOnPickup === "yes" ? (pickup.coldPackPickupFee as number) : 0) : s.coldPackFee;
   const codFee = has && !pickup && opts.payment === "cod" && s.codEnabled ? s.codFee : 0;
-  const couponOk =
-    !!opts.coupon && opts.coupon.trim().toUpperCase() === site.coupon.code && subtotal >= site.coupon.minSubtotal;
-  const discount = couponOk ? Math.min(site.coupon.amount, subtotal) : 0;
+  const discount = couponDiscount(findCoupon(s.coupons || [], opts.coupon), subtotal);
   const total = subtotal + deliveryFee + pickupFee + coldPackFee + codFee - discount;
   return { lines, subtotal, deliveryFee, coldPackFee, pickupFee, codFee, discount, total };
 }

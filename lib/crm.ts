@@ -10,6 +10,9 @@ export const ENQUIRY_STAGES = ["New", "Contacted", "Interested", "Converted", "C
 export const ENQUIRY_SOURCES = ["Website", "Instagram", "WhatsApp", "Walk-in", "Phone call", "Other"] as const;
 export const FOLLOWUP_STATUSES = ["Open", "Done", "Cancelled"] as const;
 export type YesNo = "Yes" | "No";
+export const CUSTOMER_TAGS = ["VIP", "Wholesale", "Influencer", "Complaint", "Do not disturb"] as const;
+export const parseTags = (v: unknown) =>
+  String(v ?? "").split(/[,|]+/).map((t) => t.trim()).filter((t): t is string => (CUSTOMER_TAGS as readonly string[]).includes(t));
 
 export type Customer = {
   phone: string;
@@ -24,6 +27,7 @@ export type Customer = {
   consentUpdatedAt: string;
   source: string;
   notes: string;
+  tags: string[];
   createdAt: string;
   createdBy: string;
   updatedAt: string;
@@ -89,6 +93,7 @@ export const toCustomer = (r: Record<string, unknown>): Customer => ({
   consentUpdatedAt: iso(r.consentUpdatedAt),
   source: s(r.source),
   notes: s(r.notes),
+  tags: parseTags(r.tags),
   createdAt: iso(r.createdAt),
   createdBy: s(r.createdBy),
   updatedAt: s(r.updatedAt),
@@ -222,6 +227,7 @@ export function validateCustomerInput(raw: Record<string, unknown>, partial = fa
     out.pincode = pin;
   }
   for (const k of ["orderUpdatesConsent", "marketingConsent"] as const) if (raw[k] !== undefined) out[k] = yn(raw[k]);
+  if (raw.tags !== undefined) out.tags = parseTags(Array.isArray(raw.tags) ? raw.tags.join(",") : raw.tags);
   return { ok: true, value: out };
 }
 

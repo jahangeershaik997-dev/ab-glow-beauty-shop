@@ -126,7 +126,7 @@ export function CheckoutForm() {
       const j = await r.json();
       if (j.ok && priceCart(store, lines, { payment, coupon: code, fulfilment: isPickup ? "pickup" : "delivery", pickup }).discount === 0) {
         setCoupon(null);
-        return setCouponMsg(`Add items worth ${inr(site.coupon.minSubtotal)} or more to use this coupon.`);
+        return setCouponMsg(`Add items worth ${inr(j.minSubtotal || 0)} or more to use this coupon.`);
       }
       setCoupon(j.ok ? code : null);
       setCouponMsg(j.message);

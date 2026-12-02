@@ -1,6 +1,7 @@
 import type { Product } from "@/data/products";
 import type { Branch } from "@/data/branches";
 import type { PickupPoint } from "@/data/pickup-points";
+import type { Coupon } from "./coupons";
 
 /** Runtime-editable delivery settings (stored in the Sheet's Settings tab). */
 export type DeliverySettings = {
@@ -20,6 +21,8 @@ export type DeliverySettings = {
   extraHyderabadPincodes: string[];
   /** Nizamabad zone pincodes (served only by Nizamabad branches). */
   nizamabadPincodes: string[];
+  /** Coupon codes (edited in /admin → Settings). */
+  coupons: Coupon[];
 };
 
 /** Everything the storefront needs, from the Sheet or from code defaults. */

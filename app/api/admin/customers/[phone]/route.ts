@@ -18,6 +18,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ phone:
   const v = validateCustomerInput(fields, true);
   if (!v.ok) return jsonNoStore({ error: v.error }, 400);
   const changes: Record<string, unknown> = { ...v.value };
+  if (Array.isArray(changes.tags)) changes.tags = (changes.tags as string[]).join(", ");
   const d = await loadScoped(g.session);
   if (!d.ok) return jsonNoStore({ error: `Not saved: ${d.error}` }, 502);
   const c = d.customers.find((x) => x.phone === phone);

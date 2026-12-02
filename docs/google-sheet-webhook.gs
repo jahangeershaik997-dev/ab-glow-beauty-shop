@@ -1,5 +1,5 @@
 /**
- * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.4 (CRM + branch logins + fast reads + pickup points + campaigns + faster writes + order email alerts)
+ * AB Glow — Google Sheet backend (Google Apps Script web app)  ·  v3.5 (CRM + branch logins + fast reads + pickup points + campaigns + faster writes + order email alerts + daily/weekly reports, reminders, stock)
  *
  * Stores orders, leads, the product catalogue, branches, delivery coverage,
  * delivery settings and an audit trail in one Google Sheet. The website talks
@@ -45,7 +45,7 @@ var TABS = {
   Customers: [
     "phone", "name", "area", "address", "landmark", "pincode", "preferredBranchId",
     "orderUpdatesConsent", "marketingConsent", "consentUpdatedAt", "source", "notes",
-    "createdAt", "createdBy", "updatedAt", "version",
+    "createdAt", "createdBy", "updatedAt", "version", "tags",
   ],
   Enquiries: [
     "id", "createdAt", "name", "phone", "source", "sourceRef", "message", "stage", "assignedTo",
@@ -62,7 +62,7 @@ var TABS = {
     "createdAt", "createdBy", "doneAt", "updatedAt", "version",
   ],
   Leads: ["dateTime", "createdAt", "phone", "whatsappConsent", "source", "utm", "page", "status"],
-  Products: ["slug", "name", "category", "price", "size", "short", "description", "highlights", "image", "status", "badge", "hidden", "updatedAt"],
+  Products: ["slug", "name", "category", "price", "size", "short", "description", "highlights", "image", "status", "badge", "hidden", "updatedAt", "stock"],
   Branches: ["id", "name", "isHeadOffice", "phones", "address", "city", "lat", "lng", "coordsVerified", "mapsUrl", "active", "updatedAt"],
   Coverage: ["pincode", "branchId", "note", "updatedAt"],
   Settings: ["key", "value", "updatedAt"],
@@ -80,7 +80,7 @@ var TEXT_COLS = {
 /** Fields staff may change through updateRecord, per tab. Anything else is ignored. */
 var EDITABLE = {
   Staff: ["name", "active", "passwordHash", "passwordVersion", "branchId"],
-  Customers: ["name", "area", "address", "landmark", "pincode", "preferredBranchId", "orderUpdatesConsent", "marketingConsent", "consentUpdatedAt"],
+  Customers: ["name", "area", "address", "landmark", "pincode", "preferredBranchId", "orderUpdatesConsent", "marketingConsent", "consentUpdatedAt", "tags"],
   Enquiries: ["name", "phone", "source", "message", "stage", "assignedTo", "nextAction", "nextActionAt", "customerPhone", "branchId", "marketingConsent"],
   FollowUps: ["dueAt", "assignedTo", "note", "status", "doneAt"],
 };
@@ -301,6 +301,7 @@ var ACTIONS = {
     append_("Orders", o);
     upsertCustomerFromOrder_(o);
     alertNewOrder_(o);
+    reduceStock_(o);
     return { ok: true, orderId: o.orderId };
   },
 
@@ -586,7 +587,7 @@ function upsert_(tab, revName, key, d) {
     it.updatedAt = now_();
     var r = byKey[k];
     if (r) {
-      var changed = TABS[tab].filter(function (c) { return c !== "updatedAt" && String(cellOut_(r[c])) !== String(cellOut_(it[c])); });
+      var changed = TABS[tab].filter(function (c) { return c !== "updatedAt" && it[c] !== undefined && String(cellOut_(r[c])) !== String(cellOut_(it[c])); });
       if (!changed.length) return;
       changed.forEach(function (c) { audit_(revName, k, c, r[c], cellOut_(it[c]), d.actor); });
       for (var c2 in r) if (c2 !== "_row" && it[c2] === undefined) it[c2] = r[c2];
@@ -784,3 +785,175 @@ function orderEmailHtml_(o, crm) {
     '</table></td></tr></table></body></html>',
   ].join("");
 }
+
+
+// ══ v3.5 automatic emails (free, run by Google on a timer) ═══════════════════
+// SETUP: after pasting, choose installAutomations → ▶ Run once (click Allow).
+// It creates: daily summary 9 pm, stuck-order check every 2 hours (9 am–9 pm),
+// reorder list 9 am, weekly report Monday 9 am. Emails go to ALERT_EMAIL.
+// Low-stock alerts: type a number in the Products tab "stock" column; each order
+// lowers it, and you get an email when it falls to 5 or below. Empty = not tracked.
+
+var TZ_ = "Asia/Kolkata";
+
+function installAutomations() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (["dailySummary", "stuckOrders", "reorderList", "weeklyReport"].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger("dailySummary").timeBased().everyDays(1).atHour(21).inTimezone(TZ_).create();
+  ScriptApp.newTrigger("stuckOrders").timeBased().everyHours(2).create();
+  ScriptApp.newTrigger("reorderList").timeBased().everyDays(1).atHour(9).inTimezone(TZ_).create();
+  ScriptApp.newTrigger("weeklyReport").timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(9).inTimezone(TZ_).create();
+  console.log("✅ Automations installed: daily 9 pm, stuck orders every 2 h, reorder list 9 am, weekly Monday 9 am.");
+}
+
+function alertTo_() { return PropertiesService.getScriptProperties().getProperty("ALERT_EMAIL"); }
+function site_() { return (PropertiesService.getScriptProperties().getProperty("CRM_URL") || "https://ab-glow-beauty-shop.vercel.app/admin/orders/").replace(/\/admin\/orders\/?$/, ""); }
+function ist_(d, f) { return Utilities.formatDate(d, TZ_, f || "yyyy-MM-dd"); }
+function orderDate_(o) { var d = new Date(o.createdAt || o.dateTime); return isNaN(d) ? null : d; }
+function rs_(n) { return "&#8377;" + Math.round(Number(n) || 0).toLocaleString("en-IN"); }
+function liveOrders_() { return readAll_("Orders").filter(function (o) { return o.orderId && o.status !== "Cancelled"; }); }
+
+/** Shared email frame in the website look. */
+function frame_(kicker, title, inner) {
+  return '<!doctype html><html><body style="margin:0;background:#F8F6F0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F8F6F0;font-family:Montserrat,Arial,sans-serif;"><tr><td align="center" style="padding:20px 12px;">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e6e2d6;">' +
+    '<tr><td bgcolor="#1A2FA8" style="background:#1A2FA8;background-image:linear-gradient(135deg,#2747E0,#1A2FA8,#14237E);padding:22px 24px;">' +
+    '<div style="font-family:Georgia,serif;font-size:20px;color:#fff;">AB Glow<sup style="font-size:9px;color:#C99D2F;">&trade;</sup></div>' +
+    '<div style="margin-top:14px;font-size:11px;letter-spacing:3px;color:#C99D2F;text-transform:uppercase;font-weight:bold;">' + kicker + '</div>' +
+    '<div style="margin-top:4px;font-family:Georgia,serif;font-size:24px;color:#fff;">' + title + '</div></td></tr>' +
+    '<tr><td style="padding:18px 24px;color:#162378;font-size:14px;">' + inner + '</td></tr>' +
+    '<tr><td style="padding:12px 24px;background:#F8F6F0;color:#5C637A;font-size:11px;">AB Glow and Beauty Cream&trade; &middot; Automatic email &middot; <a style="color:#1A2FA8" href="' + site_() + '/admin">Open CRM</a></td></tr>' +
+    '</table></td></tr></table></body></html>';
+}
+function tiles_(pairs) {
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>' + pairs.map(function (p) {
+    return '<td style="padding:4px;"><div style="background:#EEF1FB;border-radius:12px;padding:12px;"><div style="font-size:10px;letter-spacing:2px;color:#C99D2F;text-transform:uppercase;font-weight:bold;">' + p[0] + '</div><div style="font-size:20px;font-weight:bold;color:#162378;">' + p[1] + '</div></div></td>';
+  }).join("") + '</tr></table>';
+}
+function list_(rows) {
+  if (!rows.length) return '<p style="color:#5C637A;">Nothing here. 👍</p>';
+  return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0">' + rows.map(function (r) {
+    return '<tr><td style="padding:8px 0;border-bottom:1px solid #eeeae0;">' + r + '</td></tr>';
+  }).join("") + '</table>';
+}
+function orderLine_(o, extra) {
+  return '<a style="color:#1A2FA8;font-weight:bold;text-decoration:none" href="' + site_() + '/admin/orders/' + encodeURIComponent(o.orderId) + '">' + esc_(o.orderId) + '</a> &middot; ' +
+    esc_(o.customer || "No name") + ' &middot; ' + rs_(o.total) + ' &middot; <span style="color:#5C637A">' + esc_(o.status) + (extra ? " &middot; " + extra : "") + '</span>';
+}
+function send_(subject, html) {
+  var to = alertTo_();
+  if (!to) { console.warn("Skipped (ALERT_EMAIL not set): " + subject); return false; }
+  MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, body: subject + " — open the CRM: " + site_() + "/admin", name: "AB Glow CRM" });
+  console.log("Sent: " + subject);
+  return true;
+}
+
+/** 1. Daily summary at 9 pm. */
+function dailySummary() {
+  var today = ist_(new Date());
+  var all = readAll_("Orders").filter(function (o) { return o.orderId; });
+  var todays = all.filter(function (o) { var d = orderDate_(o); return d && ist_(d) === today; });
+  var live = todays.filter(function (o) { return o.status !== "Cancelled"; });
+  var sales = live.reduce(function (a, o) { return a + (Number(o.total) || 0); }, 0);
+  var open = all.filter(function (o) { return ["New", "Accepted", "Packed", "Dispatched", "Ready for pickup"].indexOf(o.status) >= 0; });
+  var unpaid = all.filter(function (o) { return o.status !== "Cancelled" && (o.paymentStatus || "Unpaid") === "Unpaid" && ["Delivered", "Collected"].indexOf(o.status) >= 0; });
+  var html = tiles_([["Orders today", live.length], ["Sales today", rs_(sales)], ["Still open", open.length]]) +
+    '<h3 style="font-family:Georgia,serif;color:#162378;">Today&rsquo;s orders</h3>' + list_(live.map(function (o) { return orderLine_(o); })) +
+    '<h3 style="font-family:Georgia,serif;color:#162378;">Delivered but not marked paid</h3>' + list_(unpaid.slice(0, 20).map(function (o) { return orderLine_(o, esc_(o.paymentStatus || "Unpaid")); }));
+  send_("📊 AB Glow today: " + live.length + " orders · Rs " + Math.round(sales), frame_("Daily summary", ist_(new Date(), "EEE d MMM"), html));
+}
+
+/** 2. Orders waiting too long (New for 2+ hours). Each order is reminded once. */
+function stuckOrders() {
+  var h = Number(ist_(new Date(), "H"));
+  if (h < 9 || h > 21) return;
+  var props = PropertiesService.getScriptProperties();
+  var done = JSON.parse(props.getProperty("STUCK_SENT") || "[]");
+  var cutoff = Date.now() - 2 * 3600 * 1000;
+  var stuck = readAll_("Orders").filter(function (o) {
+    var d = orderDate_(o);
+    return o.orderId && o.status === "New" && d && d.getTime() < cutoff && done.indexOf(String(o.orderId)) < 0;
+  });
+  if (!stuck.length) return;
+  send_("⏰ " + stuck.length + " order(s) waiting 2+ hours", frame_("Needs action", stuck.length + " order(s) still New", list_(stuck.map(function (o) {
+    var hrs = Math.round((Date.now() - orderDate_(o).getTime()) / 3600000);
+    return orderLine_(o, hrs + " h waiting");
+  }))));
+  done = done.concat(stuck.map(function (o) { return String(o.orderId); })).slice(-300);
+  props.setProperty("STUCK_SENT", JSON.stringify(done));
+}
+
+/** 3. Customers due a reorder (last delivered order 25–35 days ago, nothing newer). */
+function reorderList() {
+  var last = {};
+  liveOrders_().forEach(function (o) {
+    var p = String(o.phone || "").replace(/\D/g, "").slice(-10), d = orderDate_(o);
+    if (p.length === 10 && d && (!last[p] || d > last[p].d)) last[p] = { d: d, o: o };
+  });
+  var tagged = {};
+  readAll_("Customers").forEach(function (c) { tagged[String(c.phone)] = String(c.tags || "") + " " + String(c.marketingConsent || ""); });
+  var due = Object.keys(last).filter(function (p) {
+    var days = (Date.now() - last[p].d.getTime()) / 86400000;
+    var st = last[p].o.status;
+    return days >= 25 && days < 36 && (st === "Delivered" || st === "Collected") && String(tagged[p] || "").indexOf("Do not disturb") < 0;
+  });
+  if (!due.length) return;
+  send_("🔁 " + due.length + " customer(s) due for a reorder", frame_("Reorder reminders", due.length + " customer(s) to message", list_(due.map(function (p) {
+    var o = last[p].o, days = Math.round((Date.now() - last[p].d.getTime()) / 86400000);
+    var msg = "Hi " + String(o.customer || "").split(" ")[0] + ", this is AB Glow. It's been about a month since your last cream. Would you like us to send a fresh one?";
+    return esc_(o.customer || "No name") + ' &middot; +91 ' + p + ' &middot; <span style="color:#5C637A">' + days + ' days ago</span><br>' +
+      '<a style="display:inline-block;margin-top:6px;padding:7px 14px;border-radius:999px;background:#25D366;color:#fff;font-weight:bold;text-decoration:none;font-size:13px;" href="https://wa.me/91' + p + '?text=' + encodeURIComponent(msg) + '">WhatsApp</a>';
+  }))));
+}
+
+/** 4. Weekly report (last 7 days vs the 7 before). */
+function weeklyReport() {
+  var now = Date.now(), wk = 7 * 86400000;
+  var all = liveOrders_();
+  var cur = all.filter(function (o) { var d = orderDate_(o); return d && now - d.getTime() < wk; });
+  var prev = all.filter(function (o) { var d = orderDate_(o); return d && now - d.getTime() >= wk && now - d.getTime() < 2 * wk; });
+  var sum = function (a) { return a.reduce(function (x, o) { return x + (Number(o.total) || 0); }, 0); };
+  var by = function (key) {
+    var m = {};
+    cur.forEach(function (o) { var k = o[key] || "To confirm"; m[k] = (m[k] || 0) + (Number(o.total) || 0); });
+    return Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).map(function (k) { return esc_(k) + ' &middot; <b>' + rs_(m[k]) + '</b>'; });
+  };
+  var prod = {};
+  cur.forEach(function (o) { try { JSON.parse(o.itemsJson || "[]").forEach(function (i) { prod[i.name] = (prod[i.name] || 0) + (Number(i.qty) || 0); }); } catch (e) {} });
+  var firstSeen = {};
+  all.forEach(function (o) { var p = String(o.phone), d = orderDate_(o); if (d && (!firstSeen[p] || d < firstSeen[p])) firstSeen[p] = d; });
+  var newCust = Object.keys(firstSeen).filter(function (p) { return now - firstSeen[p].getTime() < wk; }).length;
+  var s1 = sum(cur), s0 = sum(prev);
+  var change = s0 ? Math.round(((s1 - s0) / s0) * 100) + "% vs last week" : "first week of data";
+  var html = tiles_([["Sales", rs_(s1)], ["Orders", cur.length], ["New customers", newCust]]) +
+    '<p style="color:#5C637A;">' + change + '</p>' +
+    '<h3 style="font-family:Georgia,serif;">By branch</h3>' + list_(by("branch")) +
+    '<h3 style="font-family:Georgia,serif;">Products sold</h3>' + list_(Object.keys(prod).sort(function (a, b) { return prod[b] - prod[a]; }).map(function (k) { return esc_(k) + ' &middot; <b>' + prod[k] + '</b>'; }));
+  send_("📈 AB Glow weekly: Rs " + Math.round(s1) + " · " + cur.length + " orders", frame_("Weekly report", "Last 7 days", html));
+}
+
+/** 5. Stock: lower the Products "stock" number on each order; email at 5 or below. */
+function reduceStock_(o) {
+  try {
+    var items = JSON.parse(o.itemsJson || "[]");
+    if (!items.length) return;
+    var rows = readAll_("Products");
+    var low = [];
+    items.forEach(function (i) {
+      var r = rows.filter(function (x) { return String(x.slug) === String(i.slug) || String(x.name) === String(i.name); })[0];
+      if (!r || r.stock === "" || r.stock === undefined || isNaN(Number(r.stock))) return;
+      var left = Math.max(0, Number(r.stock) - (Number(i.qty) || 0));
+      sheet_("Products").getRange(r._row, headers_(sheet_("Products")).indexOf("stock") + 1, 1, 1).setValues([[left]]);
+      if (left <= 5) low.push(esc_(r.name) + ' &middot; <b style="color:' + (left ? "#C99D2F" : "#b91c1c") + '">' + left + ' left</b>');
+    });
+    if (low.length) send_("📦 Low stock: " + low.length + " product(s)", frame_("Low stock", "Time to restock", list_(low) +
+      '<p style="color:#5C637A;font-size:12px;">Update the number in the Sheet → Products → stock after restocking. If it reaches 0, set the product to "Out of stock" in the CRM.</p>'));
+  } catch (e) {
+    console.error("Stock update skipped: " + (e && e.message ? e.message : e));
+  }
+}
+
+/** Run any of these by hand to see a sample right now. */
+function testDailySummary() { dailySummary(); }
+function testWeeklyReport() { weeklyReport(); }
