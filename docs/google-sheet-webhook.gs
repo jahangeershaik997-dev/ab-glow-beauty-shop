@@ -683,7 +683,7 @@ function alertNewOrder_(o) {
       "Open in CRM: " + crm + encodeURIComponent(o.orderId),
     ].filter(function (l) { return l !== ""; }).join("\n");
     var subject = "🛒 New order " + o.orderId + " · Rs " + o.total;
-    MailApp.sendEmail({ to: to, subject: subject, body: body });
+    MailApp.sendEmail({ to: to, subject: subject, body: body, htmlBody: orderEmailHtml_(o, crm), name: "AB Glow Orders" });
     console.log("Order alert sent to " + to + ": " + subject + " (emails left today: " + MailApp.getRemainingDailyQuota() + ")");
     return { sent: true, to: to, subject: subject };
   } catch (e) {
@@ -712,4 +712,75 @@ function testAlertEmail() {
   if (r && r.sent) console.log("✅ Test email sent to " + r.to + ". Check Gmail (and Spam).");
   else console.error("❌ Test email NOT sent: " + (r && r.reason));
   return r;
+}
+
+
+/** Escape customer-typed text before putting it in the email. */
+function esc_(v) {
+  return String(v === undefined || v === null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** Order alert email in the website's look: royal blue header, gold accents, cream background. */
+function orderEmailHtml_(o, crm) {
+  var ROYAL = "#1A2FA8", NAVY = "#14237E", GOLD = "#C99D2F", CREAM = "#F8F6F0", INK = "#162378", MUTED = "#5C637A";
+  var items = [];
+  try { items = JSON.parse(o.itemsJson || "[]"); } catch (e) { items = []; }
+  var rows = items.map(function (i) {
+    return '<tr><td style="padding:8px 0;color:' + INK + ';font-size:15px;">' + esc_(i.name) + ' &times; ' + esc_(i.qty) +
+      '</td><td align="right" style="padding:8px 0;color:' + INK + ';font-size:15px;">&#8377;' + esc_(i.total) + '</td></tr>';
+  }).join("");
+  if (!rows && o.items) rows = '<tr><td colspan="2" style="padding:8px 0;color:' + INK + ';">' + esc_(o.items) + '</td></tr>';
+  var fee = function (label, v) {
+    return Number(v) ? '<tr><td style="padding:3px 0;color:' + MUTED + ';font-size:13px;">' + label + '</td><td align="right" style="padding:3px 0;color:' + MUTED + ';font-size:13px;">&#8377;' + esc_(v) + '</td></tr>' : "";
+  };
+  var addr = String(o.address || "");
+  var mapMatch = addr.match(/https:\/\/maps\.google\.com\/\?q=[-0-9.,]+/);
+  var mapUrl = mapMatch ? mapMatch[0] : "";
+  var addrText = addr.replace(/\n?Location:\s*https:\/\/maps\.google\.com\/\?q=[-0-9.,]+/, "").trim();
+  var phone = String(o.phone || "").replace(/\D/g, "").slice(-10);
+  var btn = function (href, label, bg, fg) {
+    return '<a href="' + esc_(href) + '" style="display:inline-block;margin:4px 6px 4px 0;padding:11px 18px;border-radius:999px;background:' + bg +
+      ';color:' + fg + ';font-weight:bold;font-size:14px;text-decoration:none;">' + label + '</a>';
+  };
+  var crmLink = crm + encodeURIComponent(o.orderId);
+  return [
+    '<!doctype html><html><body style="margin:0;padding:0;background:' + CREAM + ';">',
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:' + CREAM + ';font-family:Montserrat,Arial,Helvetica,sans-serif;">',
+    '<tr><td align="center" style="padding:20px 12px;">',
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e6e2d6;">',
+    // Header (royal blue band like the website)
+    '<tr><td bgcolor="' + ROYAL + '" style="background:' + ROYAL + ';background-image:linear-gradient(135deg,#2747E0,' + ROYAL + ',' + NAVY + ');padding:22px 24px;">',
+    '<div style="font-family:Georgia,\'Playfair Display\',serif;font-size:22px;color:#ffffff;">AB Glow<sup style="font-size:10px;color:' + GOLD + ';">&trade;</sup></div>',
+    '<div style="font-size:10px;letter-spacing:3px;color:#d6defa;text-transform:uppercase;">and Beauty Cream</div>',
+    '<div style="margin-top:16px;font-size:11px;letter-spacing:3px;color:' + GOLD + ';text-transform:uppercase;font-weight:bold;">New order</div>',
+    '<div style="margin-top:4px;font-family:Georgia,\'Playfair Display\',serif;font-size:28px;color:#ffffff;">' + esc_(o.orderId) + '</div>',
+    '<div style="margin-top:6px;font-size:20px;color:#ffffff;font-weight:bold;">&#8377;' + esc_(o.total) + ' <span style="font-size:13px;font-weight:normal;color:#d6defa;">&middot; ' + esc_(o.paymentType || "") + '</span></div>',
+    '</td></tr>',
+    // Items
+    '<tr><td style="padding:20px 24px 6px;">',
+    '<div style="font-size:11px;letter-spacing:2px;color:' + GOLD + ';text-transform:uppercase;font-weight:bold;">Items</div>',
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;border-bottom:1px solid #eeeae0;">' + rows + '</table>',
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:6px;">',
+    fee("Delivery", o.deliveryFee), fee("Cold pack", o.coldPackFee), fee("COD fee", o.codFee),
+    '<tr><td style="padding:8px 0 0;color:' + INK + ';font-size:16px;font-weight:bold;">Total</td><td align="right" style="padding:8px 0 0;color:' + INK + ';font-size:16px;font-weight:bold;">&#8377;' + esc_(o.total) + '</td></tr>',
+    '</table></td></tr>',
+    // Customer
+    '<tr><td style="padding:16px 24px 6px;">',
+    '<div style="font-size:11px;letter-spacing:2px;color:' + GOLD + ';text-transform:uppercase;font-weight:bold;">Customer</div>',
+    '<div style="margin-top:6px;color:' + INK + ';font-size:15px;font-weight:bold;">' + esc_(o.customer || "(no name)") + '</div>',
+    '<div style="color:' + INK + ';font-size:15px;">+91 ' + esc_(phone) + '</div>',
+    '<div style="margin-top:6px;color:' + MUTED + ';font-size:14px;">' + (addrText ? esc_(addrText).replace(/\n/g, "<br>") : "Address not given (will share on WhatsApp)") + (o.pincode ? " &middot; " + esc_(o.pincode) : "") + '</div>',
+    '<div style="margin-top:6px;color:' + MUTED + ';font-size:13px;">Branch: <b style="color:' + INK + ';">' + esc_(o.branch || "To confirm") + '</b></div>',
+    '</td></tr>',
+    // Buttons
+    '<tr><td style="padding:14px 24px 22px;">',
+    btn(crmLink, "Open in CRM", GOLD, "#14237E"),
+    mapUrl ? btn(mapUrl, "Open map", ROYAL, "#ffffff") : "",
+    phone ? btn("https://wa.me/91" + phone, "WhatsApp customer", "#25D366", "#ffffff") : "",
+    phone ? btn("tel:+91" + phone, "Call", "#ffffff;border:1px solid #d9d4c5", INK) : "",
+    '</td></tr>',
+    '<tr><td style="padding:12px 24px;background:' + CREAM + ';color:' + MUTED + ';font-size:11px;">AB Glow and Beauty Cream&trade; &middot; Where glow meets true beauty. &middot; Automatic order alert</td></tr>',
+    '</table></td></tr></table></body></html>',
+  ].join("");
 }
