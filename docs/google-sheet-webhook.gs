@@ -658,7 +658,10 @@ function alertNewOrder_(o) {
   try {
     var props = PropertiesService.getScriptProperties();
     var to = props.getProperty("ALERT_EMAIL");
-    if (!to) return;
+    if (!to) {
+      console.warn("Order alert skipped: ALERT_EMAIL is not set (Project Settings → Script Properties).");
+      return { sent: false, reason: "ALERT_EMAIL not set" };
+    }
     var crm = props.getProperty("CRM_URL") || "https://ab-glow-beauty-shop.vercel.app/admin/orders/";
     var lines = [];
     try {
@@ -679,8 +682,34 @@ function alertNewOrder_(o) {
       "",
       "Open in CRM: " + crm + encodeURIComponent(o.orderId),
     ].filter(function (l) { return l !== ""; }).join("\n");
-    MailApp.sendEmail({ to: to, subject: "🛒 New order " + o.orderId + " · Rs " + o.total, body: body });
+    var subject = "🛒 New order " + o.orderId + " · Rs " + o.total;
+    MailApp.sendEmail({ to: to, subject: subject, body: body });
+    console.log("Order alert sent to " + to + ": " + subject + " (emails left today: " + MailApp.getRemainingDailyQuota() + ")");
+    return { sent: true, to: to, subject: subject };
   } catch (e) {
-    // ignore: an email problem must never stop an order
+    // Never stop an order because of an email problem; just record why.
+    console.error("Order alert NOT sent: " + (e && e.message ? e.message : e));
+    return { sent: false, reason: String(e && e.message ? e.message : e) };
   }
+}
+
+/**
+ * Run this once from the Apps Script editor (choose testAlertEmail → ▶ Run).
+ * It asks Google for permission to send email (click Allow), then sends a sample order
+ * alert in the real format and writes the result in the log below the editor.
+ */
+function testAlertEmail() {
+  var r = alertNewOrder_({
+    orderId: "TEST-ALERT",
+    itemsJson: JSON.stringify([{ name: "AB Special Cream", qty: 1, total: 499 }]),
+    total: 579,
+    paymentType: "WhatsApp",
+    customer: "Test customer",
+    phone: "9000000000",
+    address: "Test address\nLocation: https://maps.google.com/?q=17.4849,78.4138",
+    branch: "To confirm",
+  });
+  if (r && r.sent) console.log("✅ Test email sent to " + r.to + ". Check Gmail (and Spam).");
+  else console.error("❌ Test email NOT sent: " + (r && r.reason));
+  return r;
 }
